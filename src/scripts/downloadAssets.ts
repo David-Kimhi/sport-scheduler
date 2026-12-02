@@ -9,10 +9,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
  
+// The API wraps successful responses as { data: ... }.
 async function fetchJSON(endpoint: string) {
   const res = await fetch(`${BACKEND_BASE}${endpoint}`);
   if (!res.ok) throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
-  return res.json();
+  const body = await res.json();
+  if (!body || !Array.isArray(body.data)) {
+    throw new Error(`Unexpected response shape from ${endpoint}`);
+  }
+  return body.data;
 }
 
 async function downloadFile(url: string, destFolder: string, filename: string) {
@@ -29,9 +34,9 @@ async function downloadFile(url: string, destFolder: string, filename: string) {
 
 async function run() {
   console.log('Fetching entities from backend...');
-  const countries = await fetchJSON(`${FOOTBALL_ENDPOINT}/countries/fetchAll`) as WithId<Document>[];
-  const leagues = await fetchJSON(`${FOOTBALL_ENDPOINT}/leagues/fetchLogos`) as WithId<Document>[];
-  const teams = await fetchJSON(`${FOOTBALL_ENDPOINT}/teams/fetchLogos`) as WithId<Document>[];
+  const countries = await fetchJSON(`${FOOTBALL_ENDPOINT}/countries`) as WithId<Document>[];
+  const leagues = await fetchJSON(`${FOOTBALL_ENDPOINT}/leagues/logos`) as WithId<Document>[];
+  const teams = await fetchJSON(`${FOOTBALL_ENDPOINT}/teams/logos`) as WithId<Document>[];
 
 
   console.log(`Found ${countries.length} countries`);
