@@ -1,5 +1,7 @@
 # ---- 1) Build with Node ----
-FROM node:20-alpine AS builder
+# The builder only emits static files, so run it natively on the build machine
+# even when targeting another platform (e.g. building amd64 on an arm64 Mac).
+FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
