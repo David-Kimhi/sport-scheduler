@@ -19,7 +19,7 @@ export type SearchLogPayload = {
   };
   
   export async function logSearchEvent(apiBase: string, payload: SearchLogPayload) {
-    const url = `${apiBase}/analytics/searchEvent`;
+    const url = `${apiBase}/analytics/events`;
     const body = JSON.stringify({ ...payload, ts: payload.ts ?? new Date().toISOString() });
   
     // Prefer sendBeacon (won’t block UI/navigation)
