@@ -1,0 +1,38 @@
+plan to change my entire UI logic, maybe also backend. 
+first look at the TODO list for stuf I didn't change yet.
+
+I want to change the flow and the behind the scenes method.
+
+situation today - users select games manually (or using the select all button), and add them to the calendar. 
+
+the core idea for future:
+the user "SUBSCRIBE" to a calendar. (can't download ics or something)
+
+we have to plan a user interface. 
+the user connect his calendar (google for start)
+the subscribed calendars are added to his connected calendar.
+
+what can be a calendar? a team, a league, or another entity that we will add later.
+
+derived from that: the search method.
+the user search for a word. there can be suggestions (like today) and autocomplete, but the search is for a word.
+for now the most desired is a live drop down list that each row contain the name of the entity (e.g. Arsenal, Premier League, La Liga) (the matching letters in bold) and the description in gray, small letters. and then small logo.
+the result screen should be like in streaming services - 
+teams - 
+matching team cards like Arsenal, Barcelona and so on, with background photo and subscribe button in the bottom right. 
+clkicking on hte card brings you the list of scheduled games. but the subscription is like movie card in netflix. you subscribe for a card (team, league, maybe even country)
+leagues - 
+matching league cards
+tournaments -
+matching tournaments
+and so on.
+
+home screen will display 
+subscribed to - 
+cards of subscribed cards.
+popular teams - 
+popular team cards
+popular leagues -
+...
+
+ each subscribed card will have "unsubscribe" button to remove the calendar and future updates.
