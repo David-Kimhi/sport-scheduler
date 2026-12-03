@@ -1,15 +1,15 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { FiArrowLeft } from "react-icons/fi";
-import { API_BASE, FOOTBALL_ENDPOINT } from "../config";
-import type { Entity } from "../interfaces/api.interface";
-import type { EntityData } from "../interfaces/entityTypes.interface";
-import { Section } from "../components/Section";
-import { GameSection } from "../components/GameSection";
-import SiteBrand from "../components/SiteBrand";
-import { SearchBar } from "../components/SearchBar";
-import { buildParams, dedupeById, mapSearchResults, pinSelected, type SearchApiResponse } from "../utils/search.utils";
-import { getLocationProfile } from "../utils/geoLoc.utils";
-import { logSearchEvent, type SearchLogPayload } from "../interfaces/analytics.interface";
+import { API_BASE, FOOTBALL_ENDPOINT } from "../../config";
+import type { Entity } from "../../shared/types/api.interface";
+import type { EntityData } from "../../shared/types/entityTypes.interface";
+import { Section } from "./components/Section";
+import { GameSection } from "../schedule/components/GameSection";
+import SiteBrand from "../../shared/components/SiteBrand";
+import { SearchBar } from "./components/SearchBar";
+import { buildParams, dedupeById, mapSearchResults, pinSelected, type SearchApiResponse } from "./search.utils";
+import { getLocationProfile } from "../../shared/utils/geoLoc.utils";
+import { logSearchEvent, type SearchLogPayload } from "../../shared/analytics";
 
 type SearchMode = "home" | "focused" | "results";
 

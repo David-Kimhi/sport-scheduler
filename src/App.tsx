@@ -5,7 +5,7 @@ import EntityPage from './pages/EntityPage.tsx';
 import Login from './features/auth/Login.tsx';
 import Register from './features/auth/Register.tsx';
 import { useEffect } from "react";
-import { setThemeVariablesFromArray } from "./utils/shadeGenerator.utils.ts";
+import { setThemeVariablesFromArray } from "./shared/utils/shadeGenerator.utils.ts";
 
 function App() {
   useEffect(() => {

@@ -8,19 +8,8 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 
-# Build-time args for the downloader (safe defaults)
-ARG SKIP_ASSET_DOWNLOAD=1
-ARG BACKEND_BASE
-ARG FOOTBALL_ENDPOINT=/football
-ENV BACKEND_BASE=$BACKEND_BASE
-ENV FOOTBALL_ENDPOINT=$FOOTBALL_ENDPOINT
-
-# Optional: skip logos on first build
-RUN if [ "$SKIP_ASSET_DOWNLOAD" = "1" ]; then \
-        echo "Skipping download:assets"; \
-    else \
-        npm run download:assets; \
-    fi
+# Logos are not part of the image: Caddy serves them from a mounted folder
+# (/srv/logos). Download them with `npm run download:assets`.
 
 # Type-check/transpile & build Vite
 RUN npx tsc -p tsconfig.json --pretty false
@@ -32,7 +21,7 @@ FROM caddy:2.8-alpine
 # Static site
 COPY --from=builder /app/dist /usr/share/caddy
 
-# Caddy config (this file must be in the web repo)
+# Caddy config (production mounts its own copy over /etc/custom/Caddyfile)
 COPY Caddyfile /etc/caddy/Caddyfile
 
 EXPOSE 80 443

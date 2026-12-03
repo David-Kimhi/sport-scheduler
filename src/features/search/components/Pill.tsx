@@ -5,7 +5,7 @@
 // ──────────────────────────────────────────────────────────────────────────────
 import { memo } from "react";
 import { FiX } from "react-icons/fi";
-import type { Entity } from "../interfaces/api.interface";
+import type { Entity } from "../../../shared/types/api.interface";
 
 export const Pill = memo(function Pill({ item, onRemove }: { item: Entity; onRemove: (e: Entity) => void }) {
   return (

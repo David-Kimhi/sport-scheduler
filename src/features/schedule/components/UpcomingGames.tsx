@@ -1,5 +1,5 @@
 import { GameCard } from "./GameCard";
-import type { Entity } from "../interfaces/api.interface";
+import type { Entity } from "../../../shared/types/api.interface";
 
 export function UpcomingGames({ items }: { items: Entity[] }) {
   const now = new Date();

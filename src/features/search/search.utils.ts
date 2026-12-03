@@ -3,9 +3,9 @@
 // 
 // utils for the search page
 // ──────────────────────────────────────────────────────────────────────────────
-import type { Entity } from "../interfaces/api.interface";
-import type { EntityData } from "../interfaces/entityTypes.interface";
-import type { GameApi, LeagueApi, CountryApi, TeamApi } from "../interfaces/api.interface";
+import type { Entity } from "../../shared/types/api.interface";
+import type { EntityData } from "../../shared/types/entityTypes.interface";
+import type { GameApi, LeagueApi, CountryApi, TeamApi } from "../../shared/types/api.interface";
 
 type SearchApiData = {
     fixtures?: GameApi[];

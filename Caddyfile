@@ -43,6 +43,13 @@
     reverse_proxy api:3000
   }
 
+  # --- Logos: plain files from a folder mounted at /srv/logos (not bundled) ---
+  handle_path /logos/* {
+    root * /srv/logos
+    header Cache-Control "public, max-age=604800"
+    file_server
+  }
+
   # --- Everything else is the SPA ---
   handle {
     root * /usr/share/caddy

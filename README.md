@@ -85,3 +85,21 @@ Contributions, ideas, and bug reports are welcome!
 Open an issue or submit a pull request.
 
 ---
+
+
+## Logos
+
+Logos are **not** bundled. `npm run download:assets` saves them to
+`src/assets/logos/` (git-ignored); in production Caddy serves that folder at
+`/logos/*` (mounted into the web container), and `npm run dev` serves it via a
+small Vite plugin. A missing logo simply isn't shown.
+
+## Before every deploy
+
+```bash
+./scripts/predeploy-check.sh
+```
+
+Builds the production image (linux/amd64) and runs it with the production
+memory limit, the logos mounted and the local dev API behind it: typecheck,
+Caddyfile validation, pages, logos, API proxy and memory. Deploy only on `PASS`.

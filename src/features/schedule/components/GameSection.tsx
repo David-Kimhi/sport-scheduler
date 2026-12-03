@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useS
 
 import { ConfirmDialog } from "./ConfirmationDialog";
 import { GameCard } from "./GameCard";
-import { type Entity } from "../interfaces/api.interface";
+import { type Entity } from "../../../shared/types/api.interface";
 import { FiChevronRight } from "react-icons/fi";
 import ExportModal, { type CalendarEvent } from "./ExportPopup";
 import { GameActionBar } from "./GameActionBar";

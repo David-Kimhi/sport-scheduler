@@ -1,6 +1,6 @@
 import { useRef, useState, useLayoutEffect, useCallback} from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { type Entity } from "../interfaces/api.interface";
+import { type Entity } from "../../../shared/types/api.interface";
 import { Card } from "./Card";
 
 export function Section({

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { measureTextPx, getFontString, getLetterSpacing } from "../utils/textMeasure.utils";
-import type { Entity } from "../interfaces/api.interface";
-import { logos } from "../config";
+import { measureTextPx, getFontString, getLetterSpacing } from "../../../shared/utils/textMeasure.utils";
+import type { Entity } from "../../../shared/types/api.interface";
+import { Logo } from "../../../shared/components/Logo";
 
 interface CardProps {
   item: Entity;
@@ -13,10 +13,6 @@ export function Card({ item, onSelect, isSelected = false }: CardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
 
-  const id = String(item.id).toLowerCase();
-  const logoKey = `../assets/logos/${item.type}/${id}.svg`;
-  const pngKey = `../assets/logos/${item.type}/${id}.png`;
-  const logoSrc: string | undefined = logos[logoKey] || logos[pngKey];
 
   // layout constants
   const baseWidth = 130;                 // fixed width when not hovering
@@ -84,11 +80,14 @@ export function Card({ item, onSelect, isSelected = false }: CardProps) {
       {/* Logo */}
       <div style={{ width: logoPx, height: logoPx }} className="flex items-center justify-center">
         <div className="relative w-5 h-5 flex-shrink-0">
-          <img
-            src={logoSrc}
-            alt={`${item.name} flag`}
-            className="w-full h-full rounded-full object-cover border border-gray-200 shadow-[0_2px_6px_rgba(0,0,0,0.3)]"
-          />
+          {(item.type === "country" || item.type === "league" || item.type === "team") && (
+            <Logo
+              type={item.type}
+              id={item.id}
+              alt={`${item.name} logo`}
+              className="w-full h-full rounded-full object-cover border border-gray-200 shadow-[0_2px_6px_rgba(0,0,0,0.3)]"
+            />
+          )}
           <div className="absolute inset-0 rounded-full shadow-inner pointer-events-none" />
         </div>
       </div>

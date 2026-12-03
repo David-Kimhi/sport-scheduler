@@ -1,4 +1,4 @@
-import SearchPage from "./SearchPage";
+import SearchPage from "../features/search/SearchPage";
 
 export default function Home() {
     return (
