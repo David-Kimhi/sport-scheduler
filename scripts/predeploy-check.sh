@@ -5,7 +5,8 @@
 # the API proxy and memory. Needs the backend dev stack running
 # (../sports-scheduler-be: docker compose -f docker-compose.dev.yml up -d).
 #
-#   ./scripts/predeploy-check.sh [image-tag]   (default sports-scheduler-be-web:candidate)
+#   ./scripts/predeploy-check.sh [image]   default: build sports-scheduler-be-web:candidate
+#   An image from ghcr.io (the one CI built, e.g. ...:sha-<commit>) is pulled, not built.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,8 +26,13 @@ echo "[2/5] production Caddyfile is valid"
 docker run --rm -e DOMAIN=example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.8-alpine \
   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >"$LOG" 2>&1 || fail "Caddyfile invalid"
 
-echo "[3/5] build $IMAGE for linux/amd64"
-docker buildx build --platform linux/amd64 -t "$IMAGE" --load . >"$LOG" 2>&1 || fail "image build"
+if [[ "$IMAGE" == ghcr.io/* ]]; then
+  echo "[3/5] pull $IMAGE (built by CI)"
+  docker pull -q --platform linux/amd64 "$IMAGE" >"$LOG" 2>&1 || fail "image pull"
+else
+  echo "[3/5] build $IMAGE for linux/amd64"
+  docker buildx build --platform linux/amd64 -t "$IMAGE" --load . >"$LOG" 2>&1 || fail "image build"
+fi
 echo "      image size: $(docker image inspect -f '{{.Size}}' "$IMAGE" | awk '{printf "%.0f MB", $1/1e6}')"
 
 echo "[4/5] run it (160MB limit) with logos mounted and the local API behind it"
