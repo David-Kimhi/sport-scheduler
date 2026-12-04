@@ -399,93 +399,78 @@ export default function SearchPage() {
       style={{ minHeight: "calc(var(--vh, 1vh) * 100)" }}
     >
       <div className="w-[92%] sm:w-2/3 mx-auto pb-safe pb-8 transition-all duration-300 ease-in-out">
-        {isHomeMode ? (
-          <section className="pt-5 sm:pt-8 transition-all duration-300 ease-in-out">
-            <SiteBrand useGradientTitle={false} />
+        {/* One SearchBar for every mode, always at the same place in the tree, so
+            React keeps the same <input>: tapping it on the home screen switches to
+            search mode without losing focus (no second tap needed to type). */}
+        <section
+          className={`transition-all duration-300 ease-in-out ${isHomeMode ? "pt-5 sm:pt-8" : "pt-4 sm:pt-6 min-h-vh"}`}
+        >
+          {isHomeMode && <SiteBrand useGradientTitle={false} />}
 
-            <div className="transition-all duration-300 ease-in-out">
-              <SearchBar
-                query={query}
-                setQuery={setQueryFromInput}
-                filters={filters}
-                onRemovePill={removePill}
-                onIconClick={() => setMode("focused")}
-                onEnter={handleEnter}
-                suggestionLabel={suggestionLabel}
-                onBackspaceEmpty={popLastFilter}
-                fabSearchClick={() => {
-                  setMode("focused");
-                }}
-                searchGamesDisabled={!canSubmit}
-                onFocusInput={() => setMode("focused")}
-              />
-            </div>
-
-            <div className="mt-6 space-y-4">
-              {HOME_DISCOVERY_SECTIONS.map((section) => (
-                <DiscoverySectionCards key={section.title} section={section} />
-              ))}
-            </div>
-          </section>
-        ) : (
-          <section className="pt-4 sm:pt-6 transition-all duration-300 ease-in-out min-h-vh">
-            <div className="mb-4 flex items-center gap-3">
+          <div className={`flex items-center gap-3 transition-all duration-300 ease-in-out ${isHomeMode ? "" : "mb-4"}`}>
+            {!isHomeMode && (
               <button
                 type="button"
                 onClick={goBack}
-                className="h-10 w-10 rounded-full bg-white shadow-md border border-gray-200 inline-flex items-center justify-center"
+                className="h-10 w-10 shrink-0 rounded-full bg-white shadow-md border border-gray-200 inline-flex items-center justify-center"
                 aria-label="Back"
                 title="Back"
               >
                 <FiArrowLeft className="text-lg text-gray-700" />
               </button>
+            )}
 
-              <div className="flex-1">
-                <SearchBar
-                  query={query}
-                  setQuery={setQueryFromInput}
-                  filters={filters}
-                  onRemovePill={removePill}
-                  onIconClick={() => void fetchEntityResults({ query, filters })}
-                  onEnter={handleEnter}
-                  suggestionLabel={suggestionLabel}
-                  onBackspaceEmpty={popLastFilter}
-                  fabSearchClick={() => {
-                    void searchGames();
-                  }}
-                  searchGamesDisabled={!canSubmit}
-                  onFocusInput={() => setMode("focused")}
-                />
-              </div>
+            <div className="flex-1 min-w-0">
+              <SearchBar
+                query={query}
+                setQuery={setQueryFromInput}
+                filters={filters}
+                onRemovePill={removePill}
+                onIconClick={() => (isHomeMode ? setMode("focused") : void fetchEntityResults({ query, filters }))}
+                onEnter={handleEnter}
+                suggestionLabel={suggestionLabel}
+                onBackspaceEmpty={popLastFilter}
+                fabSearchClick={() => (isHomeMode ? setMode("focused") : void searchGames())}
+                searchGamesDisabled={!canSubmit}
+                onFocusInput={() => setMode("focused")}
+              />
             </div>
+          </div>
 
-            {isFocusedMode && (
-              <div className="space-y-2 transition-all duration-300 ease-in-out">
-                {sections.map(({ title, type, items }) => (
-                  <Section
-                    key={type}
-                    title={title}
-                    items={items}
-                    onSelect={toggleFilters}
-                    selected={filters.filter((f) => f.type === type)}
-                    activeFilters={filters.filter((f) => f.type === type)}
-                  />
-                ))}
-              </div>
-            )}
+          {isHomeMode && (
+            <div className="mt-6 space-y-4">
+              {HOME_DISCOVERY_SECTIONS.map((section) => (
+                <DiscoverySectionCards key={section.title} section={section} />
+              ))}
+            </div>
+          )}
 
-            {isResultsMode && (
-              <div className="pt-1 transition-all duration-300 ease-in-out">
-                <GameSection
-                  items={data.game}
-                  isSearchingGames={isSearchingGames}
-                  title="Your Schedule"
-                  emptyStateMessage="No upcoming games found for this selection."
+          {isFocusedMode && (
+            <div className="space-y-2 transition-all duration-300 ease-in-out">
+              {sections.map(({ title, type, items }) => (
+                <Section
+                  key={type}
+                  title={title}
+                  items={items}
+                  onSelect={toggleFilters}
+                  selected={filters.filter((f) => f.type === type)}
+                  activeFilters={filters.filter((f) => f.type === type)}
                 />
-              </div>
-            )}
-          </section>
-        )}
+              ))}
+            </div>
+          )}
+
+          {isResultsMode && (
+            <div className="pt-1 transition-all duration-300 ease-in-out">
+              <GameSection
+                items={data.game}
+                isSearchingGames={isSearchingGames}
+                title="Your Schedule"
+                emptyStateMessage="No upcoming games found for this selection."
+              />
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
