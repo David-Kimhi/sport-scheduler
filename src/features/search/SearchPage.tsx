@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { FiArrowLeft } from "react-icons/fi";
 import { API_BASE, FOOTBALL_ENDPOINT } from "../../config";
 import type { Entity } from "../../shared/types/api.interface";
@@ -131,7 +131,32 @@ function DiscoverySectionCards({ section }: { section: DiscoverySection }) {
 }
 
 export default function SearchPage() {
-  const [mode, setMode] = useState<SearchMode>("home");
+  const [mode, setModeState] = useState<SearchMode>("home");
+
+  // The search bar "slides" between its home and top positions (FLIP): remember
+  // where it is just before the mode changes, then animate from there after
+  // React has moved it. It is the same <input> throughout, so focus is kept.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const barTopBefore = useRef<number | null>(null);
+  const setMode = useCallback((next: SearchMode) => {
+    barTopBefore.current = barRef.current?.getBoundingClientRect().top ?? null;
+    setModeState(next);
+  }, []);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    const from = barTopBefore.current;
+    barTopBefore.current = null;
+    if (!el || from === null) return;
+    if (mode !== "home" && scrollRef.current) scrollRef.current.scrollTop = 0;
+    const dy = from - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], {
+      duration: 380,
+      easing: "cubic-bezier(0.2, 0, 0, 1)",
+    });
+  }, [mode]);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Entity[]>([]);
   const [isSearchingGames, setIsSearchingGames] = useState(false);
@@ -282,6 +307,7 @@ export default function SearchPage() {
       return next;
     });
     setQuery("");
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const searchGames = useCallback(async () => {
@@ -395,6 +421,7 @@ export default function SearchPage() {
 
   return (
     <div
+      ref={scrollRef}
       className="bg-primary fixed inset-0 overflow-y-auto no-scrollbar overscroll-y-contain"
       style={{ minHeight: "calc(var(--vh, 1vh) * 100)" }}
     >
@@ -405,23 +432,31 @@ export default function SearchPage() {
         <section
           className={`transition-all duration-300 ease-in-out ${isHomeMode ? "pt-5 sm:pt-8" : "pt-4 sm:pt-6 min-h-vh"}`}
         >
-          {isHomeMode && <SiteBrand useGradientTitle={false} />}
+          {isHomeMode && (
+            <div className="animate-fade-up">
+              <SiteBrand useGradientTitle={false} />
+            </div>
+          )}
 
-          <div className={`flex items-center gap-3 transition-all duration-300 ease-in-out ${isHomeMode ? "" : "mb-4"}`}>
-            {!isHomeMode && (
-              <button
-                type="button"
-                onClick={goBack}
-                className="h-10 w-10 shrink-0 rounded-full bg-white shadow-md border border-gray-200 inline-flex items-center justify-center"
-                aria-label="Back"
-                title="Back"
-              >
-                <FiArrowLeft className="text-lg text-gray-700" />
-              </button>
-            )}
+          <div ref={barRef} className={`flex items-center ${isHomeMode ? "mb-10" : "mb-12"}`}>
+            {/* Always rendered; grows in from zero width so the bar narrows smoothly. */}
+            <button
+              type="button"
+              onClick={goBack}
+              tabIndex={isHomeMode ? -1 : 0}
+              aria-hidden={isHomeMode}
+              className={`h-10 shrink-0 rounded-full bg-white shadow-md border border-gray-200 inline-flex items-center justify-center overflow-hidden transition-all duration-300 ease-out ${
+                isHomeMode ? "w-0 mr-0 opacity-0 pointer-events-none border-0" : "w-10 mr-3 opacity-100"
+              }`}
+              aria-label="Back"
+              title="Back"
+            >
+              <FiArrowLeft className="text-lg text-gray-700 shrink-0" />
+            </button>
 
             <div className="flex-1 min-w-0">
               <SearchBar
+                inputRef={inputRef}
                 query={query}
                 setQuery={setQueryFromInput}
                 filters={filters}
@@ -438,7 +473,7 @@ export default function SearchPage() {
           </div>
 
           {isHomeMode && (
-            <div className="mt-6 space-y-4">
+            <div className="mt-6 space-y-4 animate-fade-up">
               {HOME_DISCOVERY_SECTIONS.map((section) => (
                 <DiscoverySectionCards key={section.title} section={section} />
               ))}
@@ -446,7 +481,8 @@ export default function SearchPage() {
           )}
 
           {isFocusedMode && (
-            <div className="space-y-2 transition-all duration-300 ease-in-out">
+            // mousedown would move focus off the search box; keep it there while picking cards
+            <div className="space-y-2 animate-fade-up" onMouseDown={(e) => e.preventDefault()}>
               {sections.map(({ title, type, items }) => (
                 <Section
                   key={type}
@@ -461,7 +497,7 @@ export default function SearchPage() {
           )}
 
           {isResultsMode && (
-            <div className="pt-1 transition-all duration-300 ease-in-out">
+            <div className="pt-1 animate-fade-up">
               <GameSection
                 items={data.game}
                 isSearchingGames={isSearchingGames}

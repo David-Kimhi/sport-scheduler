@@ -6,7 +6,7 @@
 import { FiArrowRight, FiFilter } from "react-icons/fi";
 import type { Entity } from "../../../shared/types/api.interface";
 import { Pill } from "./Pill";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 type SearchBarProps = {
   query: string;
@@ -20,6 +20,8 @@ type SearchBarProps = {
   fabSearchClick?: () => void;  
   searchGamesDisabled?: boolean;      
   onFocusInput?: () => void;
+  /** Lets the page put the cursor back in the box (e.g. after a card is picked). */
+  inputRef?: RefObject<HTMLInputElement | null>;
 };
 
 export function SearchBar({
@@ -34,6 +36,7 @@ export function SearchBar({
   fabSearchClick,
   searchGamesDisabled,
   onFocusInput,
+  inputRef,
 }: SearchBarProps) {
 
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -90,7 +93,7 @@ export function SearchBar({
 
   
   return (
-    <div className="relative mb-10 rounded-full border bg-white border-gray-300 w-full sm:w-4/5 shadow-md p-2 mx-auto">
+    <div className="relative rounded-full border bg-white border-gray-300 w-full sm:w-4/5 shadow-md p-2 mx-auto">
       {/* left icon */}
       <button className="absolute left-3 top-1/2 -translate-y-1/2" onClick={onIconClick}>
         <FiFilter className="text-gray-400 text-xl" />
@@ -103,6 +106,7 @@ export function SearchBar({
 
       {/* input */}
       <input
+        ref={inputRef}
         className="relative z-10 w-full bg-transparent outline-none"
         style={{ paddingLeft: leftPad, paddingRight: rightPad }}
         value={query}
