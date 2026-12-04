@@ -102,7 +102,7 @@ export function GameCard({
 function TeamInfo({ name, logoId }: { name: string; logoId: string }) {
   return (
     <div className="flex flex-col items-center text-center w-1/3">
-      <Logo type="team" id={logoId} alt={name} className="w-12 h-12 object-contain mb-1" />
+      <Logo type="team" id={logoId} alt={name} name={name} className="w-12 h-12 object-contain mb-1" />
       <span className="text-sm font-bold text-gray-700 truncate">{name}</span>
     </div>
   );

@@ -85,6 +85,7 @@ export function Card({ item, onSelect, isSelected = false }: CardProps) {
               type={item.type}
               id={item.id}
               alt={`${item.name} logo`}
+              name={item.name}
               className="w-full h-full rounded-full object-cover border border-gray-200 shadow-[0_2px_6px_rgba(0,0,0,0.3)]"
             />
           )}

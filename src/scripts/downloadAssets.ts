@@ -1,93 +1,105 @@
-// scripts/downloadAssets.ts
-import { fileURLToPath } from 'url';
-import { mkdirSync, writeFileSync } from 'fs';
-import { BACKEND_BASE, FOOTBALL_ENDPOINT } from '../config/index.ts';
+// Downloads country flags and league/team logos into src/assets/logos, the folder
+// Caddy serves at /logos (mounted into the web container, so no rebuild needed).
+//
+//   npm run download:assets              only what is missing (fast; safe to run weekly)
+//   npm run download:assets -- --refresh re-download everything
+//
+// api-sports returns a generic picture ("image not available" / "official logo soon")
+// for entities without a logo. Those are not saved; their ids go to placeholders.json
+// so later runs skip them, and the website shows the name's initials instead.
+import { createHash } from 'crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'fs';
 import path from 'path';
-import { type WithId, type Document} from 'mongodb';
+import { fileURLToPath } from 'url';
+import { BACKEND_BASE, FOOTBALL_ENDPOINT } from '../config/index.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/logos');
+const REFRESH = process.argv.includes('--refresh');
+const CONCURRENCY = 8;
 
- 
-// The API wraps successful responses as { data: ... }.
-async function fetchJSON(endpoint: string) {
+/** md5 of api-sports' generic "no logo" pictures. */
+const PLACEHOLDER_MD5 = new Set([
+  '68ac0d5773da5ee81444ade70d89533d', // image not available
+  'a3208b617675b595f3d1a11c7d6642fb', // image not available (variant)
+  'fbe651acfa5699e1adbb938d7cc728d3', // official logo soon
+]);
+
+type Job = { type: 'country' | 'league' | 'team'; id: string; url: string; file: string };
+
+async function fetchJSON(endpoint: string): Promise<any[]> {
   const res = await fetch(`${BACKEND_BASE}${endpoint}`);
   if (!res.ok) throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
   const body = await res.json();
-  if (!body || !Array.isArray(body.data)) {
-    throw new Error(`Unexpected response shape from ${endpoint}`);
-  }
+  if (!body || !Array.isArray(body.data)) throw new Error(`Unexpected response shape from ${endpoint}`);
   return body.data;
 }
 
-async function downloadFile(url: string, destFolder: string, filename: string) {
-  mkdirSync(destFolder, { recursive: true });
-  const res = await fetch(url);
-  if (!res.ok) {
-    console.warn(`Failed to fetch ${url} (${res.status})`);
-    return;
+const placeholdersFile = path.join(ROOT, 'placeholders.json');
+const placeholders: Record<string, string[]> = existsSync(placeholdersFile)
+  ? JSON.parse(readFileSync(placeholdersFile, 'utf8'))
+  : {};
+const isPlaceholder = (j: Job) => (placeholders[j.type] ?? []).includes(j.id);
+
+async function download(job: Job): Promise<'saved' | 'placeholder' | 'failed'> {
+  try {
+    const res = await fetch(job.url, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) return 'failed';
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (PLACEHOLDER_MD5.has(createHash('md5').update(buf).digest('hex'))) {
+      (placeholders[job.type] ??= []).push(job.id);
+      return 'placeholder';
+    }
+    const dest = path.join(ROOT, job.type, job.file);
+    writeFileSync(`${dest}.tmp`, buf);
+    renameSync(`${dest}.tmp`, dest); // never leave a half-written file being served
+    return 'saved';
+  } catch {
+    return 'failed';
   }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  writeFileSync(path.join(destFolder, filename), buffer);
-  console.log(`Downloaded: ${filename}`);
 }
 
 async function run() {
-  console.log('Fetching entities from backend...');
-  const countries = await fetchJSON(`${FOOTBALL_ENDPOINT}/countries`) as WithId<Document>[];
-  const leagues = await fetchJSON(`${FOOTBALL_ENDPOINT}/leagues/logos`) as WithId<Document>[];
-  const teams = await fetchJSON(`${FOOTBALL_ENDPOINT}/teams/logos`) as WithId<Document>[];
+  const [countries, leagues, teams] = await Promise.all([
+    fetchJSON(`${FOOTBALL_ENDPOINT}/countries`),
+    fetchJSON(`${FOOTBALL_ENDPOINT}/leagues/logos`),
+    fetchJSON(`${FOOTBALL_ENDPOINT}/teams/logos`),
+  ]);
 
+  const all: Job[] = [
+    ...countries.filter((c) => c.code && c.flag)
+      .map((c) => ({ type: 'country' as const, id: c.code.toLowerCase(), url: c.flag, file: `${c.code.toLowerCase()}.svg` })),
+    ...leagues.filter((l) => l.id && l.logo)
+      .map((l) => ({ type: 'league' as const, id: String(l.id), url: l.logo, file: `${l.id}.png` })),
+    ...teams.filter((t) => t.id && t.logo)
+      .map((t) => ({ type: 'team' as const, id: String(t.id), url: t.logo, file: `${t.id}.png` })),
+  ];
 
-  console.log(`Found ${countries.length} countries`);
-  console.log(`Found ${leagues.length} leagues`);
-  console.log(`Found ${teams.length} teams`);
-
-
-  const flagsFolder = path.resolve(__dirname, '../assets/logos/country');
-  const leaguesFolder = path.resolve(__dirname, '../assets/logos/league');
-  const teamsFolder = path.resolve(__dirname, '../assets/logos/team');
-
-
-  for (const country of countries) {
-    if (!country.name || !country.flag) {
-      console.error(`Properties missing for doc ${JSON.stringify(country)}`);
-      continue;
-    }
-
-    const id = country.code.toLowerCase();
-    const url = country.flag;
-    await downloadFile(url, flagsFolder, `${id}.svg`);
+  if (REFRESH) for (const k of Object.keys(placeholders)) delete placeholders[k];
+  const existing = new Map<string, Set<string>>();
+  for (const type of ['country', 'league', 'team']) {
+    mkdirSync(path.join(ROOT, type), { recursive: true });
+    existing.set(type, new Set(readdirSync(path.join(ROOT, type))));
   }
+  const jobs = REFRESH ? all : all.filter((j) => !existing.get(j.type)!.has(j.file) && !isPlaceholder(j));
+  console.log(`${all.length} entities, ${jobs.length} to download${REFRESH ? ' (refresh)' : ''}`);
 
-  for (const league of leagues) {
-    if (!league.id || !league.logo) {
-      console.error(`Properties missing for doc ${JSON.stringify(league)}`);
-      continue;
-    }
+  const counts = { saved: 0, placeholder: 0, failed: 0 };
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: CONCURRENCY }, async () => {
+      while (next < jobs.length) {
+        const job = jobs[next++];
+        counts[await download(job)]++;
+      }
+    }),
+  );
 
-    const id = league.id;
-    const url = league.logo;
-    await downloadFile(url, leaguesFolder, `${id}.png`);
-  }
-
-
-  for (const team of teams) {
-    if (!team.id || !team.logo) {
-      console.error(`Properties missing for doc ${JSON.stringify(team)}`);
-      continue;
-    }
-
-    const id = team.id;
-    const url = team.logo;
-    await downloadFile(url, teamsFolder, `${id}.png`);
-  }
-
-
-
+  for (const k of Object.keys(placeholders)) placeholders[k] = [...new Set(placeholders[k])].sort();
+  writeFileSync(placeholdersFile, JSON.stringify(placeholders));
+  console.log(`saved ${counts.saved}, no logo (placeholder) ${counts.placeholder}, failed ${counts.failed}`);
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error(err);
   process.exit(1);
 });
