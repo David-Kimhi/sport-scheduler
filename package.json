@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "download:assets": "vite-node src/scripts/downloadAssets.ts",
+    "download:assets": "node scripts/download-logos.mjs",
     "dev-nd": "vite",
     "dev": "npm run download:assets && vite",
     "build": "npm run download:assets && tsc -b && vite build",

@@ -1,8 +1,11 @@
 // Downloads country flags and league/team logos into src/assets/logos, the folder
 // Caddy serves at /logos (mounted into the web container, so no rebuild needed).
 //
-//   npm run download:assets              only what is missing (fast; safe to run weekly)
-//   npm run download:assets -- --refresh re-download everything
+//   node scripts/download-logos.mjs            only what is missing (fast; runs weekly on the server)
+//   node scripts/download-logos.mjs --refresh  re-download everything
+//   API_BASE=http://localhost:3000/v1 ...      another API (default: the live site)
+//
+// Plain Node (>=20), no dependencies: the server runs it in a bare node container.
 //
 // api-sports returns a generic picture ("image not available" / "official logo soon")
 // for entities without a logo. Those are not saved; their ids go to placeholders.json
@@ -11,9 +14,10 @@ import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { BACKEND_BASE, FOOTBALL_ENDPOINT } from '../config/index.ts';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/logos');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/assets/logos');
+const API_BASE = process.env.API_BASE ?? 'https://sport-scheduler.com/api';
+const FOOTBALL_ENDPOINT = '/football';
 const REFRESH = process.argv.includes('--refresh');
 const CONCURRENCY = 8;
 
@@ -24,10 +28,10 @@ const PLACEHOLDER_MD5 = new Set([
   'fbe651acfa5699e1adbb938d7cc728d3', // official logo soon
 ]);
 
-type Job = { type: 'country' | 'league' | 'team'; id: string; url: string; file: string };
+/** @typedef {{ type: 'country' | 'league' | 'team', id: string, url: string, file: string }} Job */
 
-async function fetchJSON(endpoint: string): Promise<any[]> {
-  const res = await fetch(`${BACKEND_BASE}${endpoint}`);
+async function fetchJSON(endpoint) {
+  const res = await fetch(`${API_BASE}${endpoint}`);
   if (!res.ok) throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
   const body = await res.json();
   if (!body || !Array.isArray(body.data)) throw new Error(`Unexpected response shape from ${endpoint}`);
@@ -35,12 +39,14 @@ async function fetchJSON(endpoint: string): Promise<any[]> {
 }
 
 const placeholdersFile = path.join(ROOT, 'placeholders.json');
-const placeholders: Record<string, string[]> = existsSync(placeholdersFile)
+/** @type {Record<string, string[]>} */
+const placeholders = existsSync(placeholdersFile)
   ? JSON.parse(readFileSync(placeholdersFile, 'utf8'))
   : {};
-const isPlaceholder = (j: Job) => (placeholders[j.type] ?? []).includes(j.id);
+const isPlaceholder = (/** @type {Job} */ j) => (placeholders[j.type] ?? []).includes(j.id);
 
-async function download(job: Job): Promise<'saved' | 'placeholder' | 'failed'> {
+/** @param {Job} job @returns {Promise<'saved' | 'placeholder' | 'failed'>} */
+async function download(job) {
   try {
     const res = await fetch(job.url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return 'failed';
@@ -65,22 +71,23 @@ async function run() {
     fetchJSON(`${FOOTBALL_ENDPOINT}/teams/logos`),
   ]);
 
-  const all: Job[] = [
+  /** @type {Job[]} */
+  const all = [
     ...countries.filter((c) => c.code && c.flag)
-      .map((c) => ({ type: 'country' as const, id: c.code.toLowerCase(), url: c.flag, file: `${c.code.toLowerCase()}.svg` })),
+      .map((c) => ({ type: 'country', id: c.code.toLowerCase(), url: c.flag, file: `${c.code.toLowerCase()}.svg` })),
     ...leagues.filter((l) => l.id && l.logo)
-      .map((l) => ({ type: 'league' as const, id: String(l.id), url: l.logo, file: `${l.id}.png` })),
+      .map((l) => ({ type: 'league', id: String(l.id), url: l.logo, file: `${l.id}.png` })),
     ...teams.filter((t) => t.id && t.logo)
-      .map((t) => ({ type: 'team' as const, id: String(t.id), url: t.logo, file: `${t.id}.png` })),
+      .map((t) => ({ type: 'team', id: String(t.id), url: t.logo, file: `${t.id}.png` })),
   ];
 
   if (REFRESH) for (const k of Object.keys(placeholders)) delete placeholders[k];
-  const existing = new Map<string, Set<string>>();
+  const existing = new Map();
   for (const type of ['country', 'league', 'team']) {
     mkdirSync(path.join(ROOT, type), { recursive: true });
     existing.set(type, new Set(readdirSync(path.join(ROOT, type))));
   }
-  const jobs = REFRESH ? all : all.filter((j) => !existing.get(j.type)!.has(j.file) && !isPlaceholder(j));
+  const jobs = REFRESH ? all : all.filter((j) => !existing.get(j.type).has(j.file) && !isPlaceholder(j));
   console.log(`${all.length} entities, ${jobs.length} to download${REFRESH ? ' (refresh)' : ''}`);
 
   const counts = { saved: 0, placeholder: 0, failed: 0 };
