@@ -46,13 +46,21 @@
   # --- Logos: plain files from a folder mounted at /srv/logos (not bundled) ---
   handle_path /logos/* {
     root * /srv/logos
-    header Cache-Control "public, max-age=604800"
+    header Cache-Control "public, max-age=86400"
     file_server
   }
 
   # --- Everything else is the SPA ---
   handle {
     root * /usr/share/caddy
+    # Vite's /assets/* names contain a content hash: safe to cache forever.
+    # Everything else (index.html, which points at the current hashes) must be
+    # re-checked, or browsers keep running the previous deploy for days.
+    @hashed path /assets/*
+    header @hashed Cache-Control "public, max-age=31536000, immutable"
+    header @hashed -Last-Modified
+    @page not path /assets/*
+    header @page Cache-Control "no-cache"
     try_files {path} /index.html
     file_server
   }

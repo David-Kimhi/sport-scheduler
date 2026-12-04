@@ -60,6 +60,11 @@ expect /logos/team/does-not-exist.png 404
 expect "/api/football/search?word=real" 200 application/json
 expect /api/health 200
 JS="$(curl -s "$B/" | grep -o 'assets/index-[^"]*\.js' | head -1)"
+# the page must be re-checked on every visit (or browsers keep the previous deploy);
+# hashed assets can be cached forever
+curl -sI "$B/" | grep -qi '^cache-control: no-cache' || fail "/ is missing Cache-Control: no-cache"
+curl -sI "$B/$JS" | grep -qi '^cache-control:.*immutable' || fail "$JS is not cached as immutable"
+echo "      ok cache headers (page: no-cache, assets: immutable)"
 echo "      main JS bundle: $(curl -s "$B/$JS" | wc -c | awk '{printf "%.0f KB", $1/1024}')"
 for _ in $(seq 1 3); do curl -s "$B/logos/team/[1-400].png" -o /dev/null; done
 echo "      memory after 1,200 logo requests: $(docker stats --no-stream --format '{{.MemUsage}}' ss-web-candidate)"
