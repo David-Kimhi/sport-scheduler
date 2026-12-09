@@ -6,6 +6,8 @@ The sections below are the older inventory it builds on.
 
 **Live updates and player availability design (2026-12-04): `05-live-updates-design.md`.**
 
+**Users design (2026-12-09): `06-users-design.md`.**
+
 Collected before the foundation refactor so nothing gets lost. Sources: VS Code
 Copilot chat history, Copilot's private memory folder, git history of both repos,
 and files in this parent folder.
