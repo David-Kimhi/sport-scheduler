@@ -1,0 +1,99 @@
+{
+  # debug   
+}
+
+# ─────────────────────────────────────────────
+# 1) Sports Scheduler app
+# ─────────────────────────────────────────────
+{$DOMAIN} {
+  encode gzip zstd
+
+  # --- API routes to backend ---
+  @health path /health /api/health
+  handle @health {
+    rewrite * /health
+    reverse_proxy api:3000
+  }
+
+  # API_BASE may be empty (legacy paths) or /api (configured deployments).
+  handle_path /api/* {
+    @football path /football/*
+    handle @football {
+      rewrite * /v1{uri}
+      reverse_proxy api:3000
+    }
+
+    @analytics path /analytics/*
+    handle @analytics {
+      rewrite * /v1{uri}
+      reverse_proxy api:3000
+    }
+
+    handle {
+      reverse_proxy api:3000
+    }
+  }
+
+  handle /football/* {
+    rewrite * /v1{uri}
+    reverse_proxy api:3000
+  }
+  handle /analytics/* {
+    rewrite * /v1{uri}
+    reverse_proxy api:3000
+  }
+
+  # --- Logos: plain files from a folder mounted at /srv/logos (not bundled) ---
+  handle_path /logos/* {
+    root * /srv/logos
+    header Cache-Control "public, max-age=86400"
+    file_server
+  }
+
+  # --- Everything else is the SPA ---
+  handle {
+    root * /usr/share/caddy
+    # Vite's /assets/* names contain a content hash: safe to cache forever.
+    # Everything else (index.html, which points at the current hashes) must be
+    # re-checked, or browsers keep running the previous deploy for days.
+    @hashed path /assets/*
+    header @hashed Cache-Control "public, max-age=31536000, immutable"
+    header @hashed -Last-Modified
+    @page not path /assets/*
+    header @page Cache-Control "no-cache"
+    try_files {path} /index.html
+    file_server
+  }
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "no-referrer-when-downgrade"
+  }
+}
+
+# ─────────────────────────────────────────────
+# 2) Portfolio Chat app
+#    URL: https://portfoliochat.davidkimhi.com
+# ─────────────────────────────────────────────
+portfoliochat.davidkimhi.com {
+  encode gzip zstd
+
+  # --- API routes to backend (FastAPI / whatever on :8000) ---
+  @api path /api/*
+  handle @api {
+    reverse_proxy portfoliochat-api:8000
+  }
+
+  # --- Everything else goes to frontend container ---
+  # (e.g. React dev/prod server on :3000)
+  handle {
+    reverse_proxy portfoliochat-frontend:3000
+  }
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "no-referrer-when-downgrade"
+  }
+}

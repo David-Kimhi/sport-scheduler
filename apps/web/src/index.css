@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* === Global Color Variables === */
+:root {
+  /* Primary brand colors */
+  --color-primary: #DFE0E2;
+  --color-secondary: #b2d3e6;
+  --color-accent: #A2AEBB;
+  --color-accent-2: #91BDCA;
+  --color-third: #75ABBC;
+  --color-card: #C9CBCF;
+  --color-game-card: #E3EEF2;
+
+  --color-accent-hard: #69807c;
+
+  /* Shadows */
+  --shadow-primary: #866F09;
+  --shadow-accent: #485a56;
+
+  /* Text & Borders */
+  --text-primary: black;
+  --text-accent-2: #071013;
+  --text-accent: var(--color-accent);
+  --border-primary: var(--text-primary);
+
+  /* Gradient colors */
+  --gradient-light: #61CFE5;
+  --gradient-mid: var(--color-secondary);
+  --gradient-dark: #1A889E;
+
+  /* Neutral UI colors */
+  --gray-100: #f3f4f6;
+  --gray-700: #374151;
+}
+
+@layer utilities {
+  /* Flag texture styling */
+  .flag-texture {
+    background-size: 100% 100%;
+    background-position: center;
+    filter: contrast(1.05) brightness(1.05);
+    transform: perspective(800px) rotateY(3deg) skewX(-2deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Hide scrollbars visually */
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar,
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* 🎨 Backgrounds */
+  .bg-primary { background-color: var(--color-primary) }
+  .bg-secondary { background-color: var(--color-secondary); }
+  .bg-accent { background-color: var(--color-accent); }
+  .bg-accent-2 { background-color: var(--color-accent-2); }
+  .bg-third { background-color: var(--color-third); }
+  .bg-card { background-color: var(--color-card); }
+  .bg-selected-card { background-color: var(--color-secondary); }
+  .bg-game-card { background-color: var(--color-game-card); }
+  .accent-2 {accent-color: var(--color-accent-2);}
+
+
+  /* Shadows */
+  .shadow-primary {
+    box-shadow:
+      0 4px 6px -1px var(--shadow-primary),
+      0 2px 4px -1px var(--shadow-primary);
+  }
+  .shadow-accent {
+    box-shadow:
+      0 4px 6px -1px var(--shadow-accent),
+      0 2px 4px -1px var(--shadow-accent);
+  }
+
+  /* Text & Border */
+  .text-primary { color: var(--text-primary); }
+  .text-accent { color: var(--text-accent); }
+  .text-accent-2 {color: var(--text-accent-2)}
+  .border-primary { border-color: var(--border-primary); }
+  .border-accent { border-color: var(--color-accent);}
+  .border-selected-card {border-color: var(--color-secondary);}
+
+  /* Gradient animation */
+  @keyframes flowing-gradient {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  .gradient-border {
+    display: block; 
+    width: 100%;         /* don't become full-width */
+    position: relative;
+    border-radius: 9999px;
+    padding: 2px;                   /* thickness of the border */
+    background: linear-gradient(
+      90deg,
+      var(--gradient-light),
+      var(--gradient-mid),
+      var(--gradient-dark),
+      var(--gradient-mid),
+      var(--gradient-light)
+    );
+    background-size: 200% 100%;
+    animation: flowing-gradient 3s linear infinite;
+  }
+  @keyframes flowing-gradient {
+    to { background-position: 200% 0; }
+  }
+
+  @keyframes flash-border {
+    0%, 100% {
+      border-color: var(--gray-700); 
+    }
+    50% {
+      border-color: #A2AEBB; /* flash color */
+    }
+  }
+  
+  .flash-border {
+    animation: flash-border 1.5s infinite;
+  }
+
+
+  .pc-height-games {
+    min-height: calc(var(--vh, 1vh) * 80);
+  }
+  
+  @media (max-width: 768px) {
+    .pc-height-games{
+      min-height: 100vh; /* mobile full height */
+    }
+  }
+
+  /* Use the real visual viewport height (updated by JS below) */
+  .min-h-vh { min-height: calc(var(--vh, 1vh) * 100); }
+
+  /* Reserve safe space above the home indicator / browser controls */
+  .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+
+  @keyframes blink {
+    50% { opacity: 0.3; }
+  }
+
+  .animate-blink {
+    animation: blink 2s steps(1, start) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-blink { animation: none; }
+  }
+
+  
+  
+}
+
+/* Prefer the modern small viewport unit when supported (iOS 16+/modern Android) */
+@supports (height: 100svh) {
+  .min-h-svh { min-height: 100svh; }
+}
+
+/* Content that appears when the search page changes mode (the search bar itself
+   slides; see SearchPage). */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.animate-fade-up { animation: fade-up 320ms cubic-bezier(0.2, 0, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up { animation: none; }
+}
