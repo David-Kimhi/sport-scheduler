@@ -24,30 +24,40 @@ want() { [[ "$WHAT" == all || "$WHAT" == "$1" ]]; }
 
 # ── 1. CI ────────────────────────────────────────────────────────────────────
 git fetch -q origin main
-# CI builds an app only when its folder changes, so each app's image is the one
-# built for the last main commit that touched it.
+# CI builds an app only when its folder changes (or when run by hand), so the
+# image to deploy is the newest successful main build that includes the last
+# commit touching that app.
 app_sha() { git log -1 --format=%H origin/main -- "apps/$1" ".github/workflows/$1.yml"; }
 
-wait_ci() { # wait_ci <app> <sha>
-  local out
-  echo "      waiting for CI: $1@${2:0:7}..."
+ci_image_sha() { # ci_image_sha <app>  -> prints the commit sha of the image to deploy
+  local need runs line sha status concl
+  need="$(app_sha "$1")"
+  echo "      waiting for CI: $1 (needs ${need:0:7})..." >&2
   for _ in $(seq 1 90); do
-    out="$(gh run list --commit "$2" --workflow "$1.yml" --json status,conclusion \
-      -q '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
-    case "$out" in
-      "completed success") echo "      CI passed"; return 0 ;;
-      completed*) echo "FAIL: CI for $1@${2:0:7} ended: $out" >&2; exit 1 ;;
-    esac
+    runs="$(gh run list --workflow "$1.yml" --branch main --limit 15 \
+      --json headSha,status,conclusion -q '.[] | "\(.headSha) \(.status) \(.conclusion)"' 2>/dev/null || true)"
+    local running=0
+    while read -r sha status concl; do
+      [[ -n "$sha" ]] || continue
+      git cat-file -e "$sha" 2>/dev/null && git merge-base --is-ancestor "$need" "$sha" || continue
+      case "$status/$concl" in
+        completed/success) echo "      CI passed ($1@${sha:0:7})" >&2; echo "$sha"; return 0 ;;
+        completed/*) ;;                      # a failed newer run: an older good one may still include it
+        *) running=1; break ;;               # newest matching run still going: wait for it
+      esac
+    done <<<"$runs"
+    if [[ "$running" == 0 ]]; then
+      echo "FAIL: no successful CI build of $1 includes ${need:0:7}; run: gh workflow run $1.yml" >&2; exit 1
+    fi
     sleep 10
   done
-  echo "FAIL: CI for $1@${2:0:7} did not finish in 15 minutes" >&2; exit 1
+  echo "FAIL: CI for $1 did not finish in 15 minutes" >&2; exit 1
 }
 
 echo "[1/4] CI images"
-API_SHA="$(app_sha api)"
-WEB_SHA="$(app_sha web)"
-want api && wait_ci api "$API_SHA"
-want web && wait_ci web "$WEB_SHA"
+API_SHA=""; WEB_SHA=""
+want api && API_SHA="$(ci_image_sha api)"
+want web && WEB_SHA="$(ci_image_sha web)"
 API_IMG="$REGISTRY/sport-scheduler-api:sha-$API_SHA"
 WEB_IMG="$REGISTRY/sport-scheduler-web:sha-$WEB_SHA"
 
