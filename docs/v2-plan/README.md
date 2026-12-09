@@ -8,6 +8,8 @@ The sections below are the older inventory it builds on.
 
 **Users design (2026-12-09): `06-users-design.md`.**
 
+**Follows, search and filters (2026-12-09): `07-follows-and-search.md`.**
+
 Collected before the foundation refactor so nothing gets lost. Sources: VS Code
 Copilot chat history, Copilot's private memory folder, git history of both repos,
 and files in this parent folder.
