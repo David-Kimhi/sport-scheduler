@@ -10,11 +10,13 @@ import { TopBar, card, page } from "./ui";
 
 /**
  * My calendar: the games of every active follow, merged.
- * List (the next 60 days, by day) or Week (Mon–Sun, step through weeks).
+ * List (the next 60 days, by day), Week (Mon–Sun) or Month (a grid of weeks).
  * Works signed out too: the follows travel in the request.
  */
 
-type View = "list" | "week";
+type View = "list" | "week" | "month";
+/** Games listed per day in the month grid before "+N more". */
+const MONTH_SHOWN = 3;
 const DAY = 86_400_000;
 const LIST_DAYS = 60;
 const NEUTRAL = "#9AA6AF";
@@ -28,6 +30,15 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const longDay = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "short" });
 const shortDow = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const monthDay = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
+const monthYear = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+/** The Monday-to-Sunday weeks that cover a month (5 or 6 weeks). */
+function monthGrid(month: Date) {
+  const from = weekStart(month);
+  const to = addDays(weekStart(addDays(addMonths(month, 1), -1)), 7);
+  return { from, to };
+}
 
 function dayLabel(d: Date) {
   const today = startOfDay(new Date());
@@ -42,10 +53,13 @@ export default function CalendarPage() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [view, setView] = useState<View>(() => (window.innerWidth >= 900 ? "week" : "list"));
   const [week, setWeek] = useState(() => weekStart(new Date()));
+  const [month, setMonth] = useState(() => firstOfMonth(new Date()));
+  /** From the month grid: open a day's week. */
+  const openWeek = (d: Date) => { setWeek(weekStart(d)); setView("week"); };
 
-  const range = useMemo(() => view === "week"
-    ? { from: week, to: addDays(week, 7) }
-    : { from: new Date(), to: new Date(Date.now() + LIST_DAYS * DAY) }, [view, week]);
+  const range = useMemo(() => view === "week" ? { from: week, to: addDays(week, 7) }
+    : view === "month" ? monthGrid(month)
+    : { from: new Date(), to: new Date(Date.now() + LIST_DAYS * DAY) }, [view, week, month]);
 
   const [games, setGames] = useState<CalendarGame[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +88,10 @@ export default function CalendarPage() {
 
   const days = useMemo(() => {
     const m = new Map<string, { date: Date; games: CalendarGame[] }>();
-    if (view === "week") for (let i = 0; i < 7; i++) { const d = addDays(week, i); m.set(dayKey(d), { date: d, games: [] }); }
+    if (view !== "list") {
+      // every day of the grid, also those without games
+      for (let d = range.from; d < range.to; d = addDays(d, 1)) m.set(dayKey(d), { date: d, games: [] });
+    }
     for (const g of shown) {
       const d = startOfDay(new Date(g.date));
       const k = dayKey(d);
@@ -82,7 +99,7 @@ export default function CalendarPage() {
       m.get(k)!.games.push(g);
     }
     return [...m.values()];
-  }, [shown, view, week]);
+  }, [shown, view, range]);
 
   const noFollows = mode !== "loading" && active.length === 0;
 
@@ -104,7 +121,8 @@ export default function CalendarPage() {
         <section className="min-w-0 flex-1">
           <div className="mb-4 mt-2 flex flex-wrap items-center gap-2">
             <h1 className="mr-auto text-[22px] font-extrabold tracking-tight">
-              {view === "week" ? `${monthDay.format(week)} – ${monthDay.format(addDays(week, 6))}` : "Calendar"}
+              {view === "week" ? `${monthDay.format(week)} – ${monthDay.format(addDays(week, 6))}`
+                : view === "month" ? monthYear.format(month) : "Calendar"}
             </h1>
             {view === "week" && (
               <div className="flex items-center gap-1">
@@ -113,8 +131,15 @@ export default function CalendarPage() {
                 <button aria-label="Next week" onClick={() => setWeek(addDays(week, 7))} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[16px]">›</button>
               </div>
             )}
+            {view === "month" && (
+              <div className="flex items-center gap-1">
+                <button aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[16px]">‹</button>
+                <button onClick={() => setMonth(firstOfMonth(new Date()))} className="rounded-full bg-white px-3 py-1.5 text-[12px] font-semibold">This month</button>
+                <button aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))} className="grid h-8 w-8 place-items-center rounded-full bg-white text-[16px]">›</button>
+              </div>
+            )}
             <div className="flex rounded-full bg-[#E9ECEF] p-[3px]">
-              {(["list", "week"] as View[]).map((v) => (
+              {(["list", "week", "month"] as View[]).map((v) => (
                 <button key={v} onClick={() => setView(v)}
                   className={`rounded-full px-3 py-1.5 text-[12px] font-semibold capitalize ${view === v ? "bg-white shadow-[0_1px_2px_rgba(20,32,43,0.15)]" : ""}`}>
                   {v}
@@ -133,6 +158,8 @@ export default function CalendarPage() {
             </div>
           ) : games === null ? (
             <p className="text-[14px] text-[#6B7A86]">Loading games…</p>
+          ) : view === "month" ? (
+            <MonthGrid days={days} month={month} firstFollow={firstFollow} onOpenDay={openWeek} />
           ) : view === "list" ? (
             <div className="flex flex-col gap-5">
               {days.length === 0 && <div className={`${card} p-6 text-center text-[13px] text-[#6B7A86]`}>No games in the next {LIST_DAYS} days.</div>}
@@ -232,6 +259,70 @@ function WeekGame({ g, follow }: { g: CalendarGame; follow?: Follow }) {
         <Logo type="league" id={g.league_id} alt="" className="h-3.5 w-3.5 object-contain" />
         <span className="truncate">{g.league}</span>
       </div>
+    </div>
+  );
+}
+
+const dowNames = Array.from({ length: 7 }, (_, i) => shortDow.format(new Date(2024, 0, 1 + i))); // 1 Jan 2024 was a Monday
+
+function MonthGrid({ days, month, firstFollow, onOpenDay }: {
+  days: { date: Date; games: CalendarGame[] }[];
+  month: Date;
+  firstFollow: (g: CalendarGame) => Follow | undefined;
+  onOpenDay: (d: Date) => void;
+}) {
+  const todayKey = dayKey(new Date());
+  return (
+    <div className={`${card} overflow-hidden`}>
+      <div className="grid grid-cols-7 border-b border-[#EEF0F2]">
+        {dowNames.map((n) => <div key={n} className="px-2 py-2 text-[11px] font-semibold text-[#6B7A86] sm:text-[12px]">{n}</div>)}
+      </div>
+      <div className="grid grid-cols-7">
+        {days.map((d, i) => {
+          const inMonth = d.date.getMonth() === month.getMonth();
+          const today = dayKey(d.date) === todayKey;
+          const extra = d.games.length - MONTH_SHOWN;
+          return (
+            <div key={dayKey(d.date)}
+              className={`flex min-h-[64px] min-w-0 flex-col gap-1 p-1 sm:min-h-[118px] sm:p-1.5 ${i % 7 ? "border-l border-[#EEF0F2]" : ""} ${i >= 7 ? "border-t border-[#EEF0F2]" : ""} ${inMonth ? "" : "bg-[#FAFBFC]"}`}>
+              <button onClick={() => onOpenDay(d.date)} aria-label={`Open the week of ${longDay.format(d.date)}`}
+                className={`self-start rounded-full px-1.5 text-[12px] font-bold sm:text-[13px] ${today ? "bg-[#14202B] text-white" : inMonth ? "" : "text-[#B4BEC6]"}`}>
+                {d.date.getDate()}
+              </button>
+              {/* Phones: a dot per game in its follow's colour; tap the day to see them. */}
+              {d.games.length > 0 && (
+                <button onClick={() => onOpenDay(d.date)} aria-label={`${d.games.length} games`} className="flex flex-wrap gap-1 px-1 sm:hidden">
+                  {d.games.map((g) => <MonthDot key={g.id} follow={firstFollow(g)} />)}
+                </button>
+              )}
+              <div className="hidden flex-col gap-1 sm:flex">
+                {d.games.slice(0, MONTH_SHOWN).map((g) => <MonthGame key={g.id} g={g} follow={firstFollow(g)} />)}
+                {extra > 0 && (
+                  <button onClick={() => onOpenDay(d.date)} className="self-start px-1 text-[11px] font-semibold text-[#6B7A86] hover:text-[#14202B]">+{extra} more</button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MonthDot({ follow }: { follow?: Follow }) {
+  return <span className="h-[7px] w-[7px] rounded-full" style={{ background: useFollowColor(follow) }} />;
+}
+
+/** One game in a month cell: colour, time (on wide screens) and both crests. */
+function MonthGame({ g, follow }: { g: CalendarGame; follow?: Follow }) {
+  const color = useFollowColor(follow);
+  return (
+    <div title={`${gameTime(g.date)} ${g.home} – ${g.away} (${g.league})`}
+      className="flex min-w-0 items-center gap-1 rounded-[8px] bg-[#F4F5F7] py-0.5 pl-1 pr-1 sm:pl-1.5">
+      <span className="h-3 w-[3px] shrink-0 rounded-full" style={{ background: color }} />
+      <span className="hidden shrink-0 text-[10.5px] font-semibold md:inline">{gameTime(g.date)}</span>
+      <Logo type="team" id={g.home_id} name={g.home} alt={g.home} className="h-4 w-4 shrink-0 object-contain" />
+      <Logo type="team" id={g.away_id} name={g.away} alt={g.away} className="h-4 w-4 shrink-0 object-contain" />
     </div>
   );
 }
