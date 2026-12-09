@@ -30,10 +30,10 @@ git fetch -q origin main
 app_sha() { git log -1 --format=%H origin/main -- "apps/$1" ".github/workflows/$1.yml"; }
 
 ci_image_sha() { # ci_image_sha <app>  -> prints the commit sha of the image to deploy
-  local need runs line sha status concl
+  local need runs line sha status concl i
   need="$(app_sha "$1")"
   echo "      waiting for CI: $1 (needs ${need:0:7})..." >&2
-  for _ in $(seq 1 90); do
+  for i in $(seq 1 90); do
     runs="$(gh run list --workflow "$1.yml" --branch main --limit 15 \
       --json headSha,status,conclusion -q '.[] | "\(.headSha) \(.status) \(.conclusion)"' 2>/dev/null || true)"
     local running=0
@@ -46,6 +46,8 @@ ci_image_sha() { # ci_image_sha <app>  -> prints the commit sha of the image to 
         *) running=1; break ;;               # newest matching run still going: wait for it
       esac
     done <<<"$runs"
+    # Right after a push GitHub needs a few seconds to start the build: give it a minute.
+    if [[ "$running" == 0 && "$i" -le 6 ]]; then sleep 10; continue; fi
     if [[ "$running" == 0 ]]; then
       echo "FAIL: no successful CI build of $1 includes ${need:0:7}; run: gh workflow run $1.yml" >&2; exit 1
     fi
