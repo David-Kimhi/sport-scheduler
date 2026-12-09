@@ -8,6 +8,7 @@ import AccountButton from './features/auth/AccountButton.tsx';
 import FollowSearchPage from './features/follows/FollowSearchPage.tsx';
 import FollowingPage from './features/follows/FollowingPage.tsx';
 import CalendarPage from './features/follows/CalendarPage.tsx';
+import HomePage from './features/follows/HomePage.tsx';
 import { useEffect } from "react";
 import { setThemeVariablesFromArray } from "./shared/utils/shadeGenerator.utils.ts";
 
@@ -20,7 +21,9 @@ function App() {
     <div className='bg-primary'>
     <AccountButton />
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<HomePage />} />
+      {/* The old search-and-pick-games page, until the new pages are live */}
+      <Route path="/classic" element={<Home />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/entity/:type/:id" element={<EntityPage />} />
       <Route path="/search" element={<FollowSearchPage />} />

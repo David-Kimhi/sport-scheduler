@@ -6,14 +6,15 @@ const FOOTBALL = `${AUTH_BASE}/v1/football`;
 export interface TeamHit { id: number; name: string; country: string }
 export interface LeagueHit { id: number; name: string; country: string; type: string }
 
-interface SearchArgs { word?: string; teamIds?: number[]; leagueIds?: number[]; limit?: number }
+interface SearchArgs { word?: string; teamIds?: number[]; leagueIds?: number[]; countryCodes?: string[]; limit?: number }
 
 /** /search: teams and leagues matching the text; team ids narrow leagues, league ids narrow teams. */
-export async function search({ word = "", teamIds = [], leagueIds = [], limit = 8 }: SearchArgs, signal?: AbortSignal) {
+export async function search({ word = "", teamIds = [], leagueIds = [], countryCodes = [], limit = 8 }: SearchArgs, signal?: AbortSignal) {
   const p = new URLSearchParams({ limit: String(limit) });
   if (word) p.set("word", word);
   teamIds.forEach((id) => p.append("team", String(id)));
   leagueIds.forEach((id) => p.append("league", String(id)));
+  countryCodes.forEach((c) => p.append("country", c));
   const res = await fetch(`${FOOTBALL}/search?${p}`, { signal });
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
   const d = (await res.json()).data;
