@@ -1,5 +1,6 @@
 import type { Document } from 'mongodb';
 import type { GameDto, GamesQuery } from '../contracts/football.js';
+import type { FollowRule } from '../contracts/follows.js';
 import { FIELDS, toGame } from '../domain/football.js';
 import { and, BaseRepo, contains, type EntityFilter } from './base.repo.js';
 
@@ -50,6 +51,26 @@ export class GameRepo extends BaseRepo {
         f.leagueIds.length ? { [F.leagueId]: { $in: f.leagueIds } } : {},
         f.teamIds.length ? { $or: [{ [F.homeId]: { $in: f.teamIds } }, { [F.awayId]: { $in: f.teamIds } }] } : {},
       ))
+      .sort({ [F.date]: 1, [F.id]: 1 })
+      .limit(limit)
+      .toArray();
+    return docs.map(toGame);
+  }
+
+  /**
+   * Games a follow matches between two dates, soonest first. Teams, league and
+   * home/away are in the query; competition type and time of day are checked by
+   * the caller (they need league types and the viewer's time zone).
+   */
+  async forRule(rule: FollowRule, from: Date, to: Date, limit: number): Promise<GameDto[]> {
+    const ids = { $in: rule.teamIds };
+    const venue = rule.filters.venue;
+    const teams = rule.teamIds.length === 0 ? {}
+      : venue === 'home' ? { [F.homeId]: ids }
+      : venue === 'away' ? { [F.awayId]: ids }
+      : { $or: [{ [F.homeId]: ids }, { [F.awayId]: ids }] };
+    const docs = await this.col
+      .find(and(teams, rule.leagueId === null ? {} : { [F.leagueId]: rule.leagueId }, this.dateRange(from, to)))
       .sort({ [F.date]: 1, [F.id]: 1 })
       .limit(limit)
       .toArray();

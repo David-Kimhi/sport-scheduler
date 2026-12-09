@@ -37,6 +37,18 @@ export class LeagueRepo extends BaseRepo {
       .toArray();
   }
 
+  /** League id → "League" or "Cup", as api-sports labels them. */
+  async typesOf(leagueIds: number[]): Promise<Map<number, string>> {
+    if (leagueIds.length === 0) return new Map();
+    const rows = await this.col
+      .aggregate<{ _id: number; type: string }>([
+        { $match: { [F.id]: { $in: leagueIds } } },
+        { $group: { _id: `$${F.id}`, type: { $first: '$league.type' } } },
+      ])
+      .toArray();
+    return new Map(rows.map((r) => [r._id, r.type]));
+  }
+
   async countriesOf(leagueIds: number[]): Promise<string[]> {
     if (leagueIds.length === 0) return [];
     return this.col.distinct(F.country, { [F.id]: { $in: leagueIds } });

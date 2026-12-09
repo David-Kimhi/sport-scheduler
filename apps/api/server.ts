@@ -6,16 +6,21 @@ import { config } from './src/infra/config.js';
 import { closeMongo, getDb } from './src/infra/mongo.js';
 import { createRepositories } from './src/repositories/index.js';
 import { createUserStore, USERS_DB } from './src/auth/users.js';
+import { createCalendar } from './src/follows/calendar.js';
+import { createFollowStore } from './src/follows/store.js';
 import { createAnalyticsService } from './src/services/analytics.service.js';
 import { createFootballService } from './src/services/football.service.js';
 
 async function startServer() {
   // Wire everything once: DB → repositories → services → routes.
   const repos = await createRepositories(await getDb(SPORT));
+  const usersDb = await getDb(USERS_DB);
   const app = createApp({
     football: createFootballService(repos),
     analytics: createAnalyticsService(repos.searchEvents),
-    users: await createUserStore(await getDb(USERS_DB)),
+    users: await createUserStore(usersDb),
+    follows: await createFollowStore(usersDb),
+    calendar: createCalendar(repos),
   });
   const server = app.listen(config.PORT, () => {
     console.log(`Server running on port ${config.PORT}`);

@@ -64,7 +64,8 @@ export function createAuthRouter(store: UserStore) {
 }
 
 /** /v1/me: the signed-in user's own data. */
-export function createMeRouter(store: UserStore) {
+/** `onDelete` removes the user's other data (follows) before the account goes. */
+export function createMeRouter(store: UserStore, onDelete: (userId: User['_id']) => Promise<void> = async () => {}) {
   const router = express.Router();
   router.use(sameOrigin, requireUser);
 
@@ -74,6 +75,7 @@ export function createMeRouter(store: UserStore) {
 
   /** Account deletion is real deletion: the user and all their sessions. */
   router.delete('/', async (req: Request, res: Response) => {
+    await onDelete(req.user!._id);
     await store.deleteUser(req.user!._id);
     clearCookie(res, SESSION_COOKIE);
     res.status(204).end();
