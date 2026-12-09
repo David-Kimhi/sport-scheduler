@@ -25,12 +25,12 @@ export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().time
 /** Upcoming games for follow rules (works signed in or not: the rules travel in the body). */
 export async function gamesFor(
   follows: { id: string; rule: FollowRule }[],
-  opts: { days?: number } = {},
+  opts: { days?: number; from?: Date; to?: Date } = {},
   signal?: AbortSignal,
 ): Promise<CalendarGame[]> {
   if (follows.length === 0) return [];
-  const from = new Date();
-  const to = new Date(from.getTime() + (opts.days ?? 60) * 86_400_000);
+  const from = opts.from ?? new Date();
+  const to = opts.to ?? new Date(from.getTime() + (opts.days ?? 60) * 86_400_000);
   const res = await fetch(`${FOOTBALL}/calendar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

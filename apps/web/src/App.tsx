@@ -7,6 +7,7 @@ import Login from './features/auth/Login.tsx';
 import AccountButton from './features/auth/AccountButton.tsx';
 import FollowSearchPage from './features/follows/FollowSearchPage.tsx';
 import FollowingPage from './features/follows/FollowingPage.tsx';
+import CalendarPage from './features/follows/CalendarPage.tsx';
 import { useEffect } from "react";
 import { setThemeVariablesFromArray } from "./shared/utils/shadeGenerator.utils.ts";
 
@@ -24,6 +25,7 @@ function App() {
       <Route path="/entity/:type/:id" element={<EntityPage />} />
       <Route path="/search" element={<FollowSearchPage />} />
       <Route path="/following" element={<FollowingPage />} />
+      <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />

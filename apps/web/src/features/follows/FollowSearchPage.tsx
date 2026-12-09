@@ -111,6 +111,12 @@ export default function FollowSearchPage() {
   // ── Competitions the picked teams play in (or popular ones before any pick) ──
   const [leagueOptions, setLeagueOptions] = useState<LeagueHit[]>([]);
   const [popularTeams, setPopularTeams] = useState<TeamHit[]>([]);
+  // "Premier League" exists in several countries: name the country when a name repeats.
+  const sharedNames = useMemo(() => {
+    const seen = new Map<string, number>();
+    leagueOptions.forEach((l) => seen.set(l.name, (seen.get(l.name) ?? 0) + 1));
+    return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
+  }, [leagueOptions]);
   useEffect(() => {
     const ctl = new AbortController();
     search({ teamIds: rule.teamIds, limit: 12 }, ctl.signal)
@@ -236,9 +242,10 @@ export default function FollowSearchPage() {
         {league === null && leagueOptions.length > 0 && (
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
             {leagueOptions.map((l) => (
-              <button key={l.id} onClick={() => pickLeague(l)} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E1E5E9] bg-white py-1 pl-1 pr-3 text-[12px] font-semibold hover:border-[#14202B]">
+              <button key={l.id} onClick={() => pickLeague(l)} title={`${l.name} (${l.country})`} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E1E5E9] bg-white py-1 pl-1 pr-3 text-[12px] font-semibold hover:border-[#14202B]">
                 <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-white"><Logo type="league" id={l.id} alt="" className="h-4 w-4 object-contain" /></span>
                 {l.name}
+                {sharedNames.has(l.name) && <span className="font-normal text-[#6B7A86]">· {l.country}</span>}
               </button>
             ))}
           </div>

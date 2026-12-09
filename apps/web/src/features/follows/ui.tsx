@@ -20,6 +20,7 @@ export function TopBar() {
     <header className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-3 px-4 pb-2 pt-4 pr-28 sm:px-8 sm:pr-32">
       <Link to="/" className="mr-auto text-[17px] font-extrabold tracking-tight text-[#14202B] no-underline">Sport Scheduler</Link>
       <nav className="flex gap-2">
+        <NavLink to="/calendar" className={oval}>Calendar</NavLink>
         <NavLink to="/search" className={oval}>Search</NavLink>
         <NavLink to="/following" className={oval}>Following</NavLink>
       </nav>
