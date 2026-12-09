@@ -1,4 +1,5 @@
 import type { Db } from 'mongodb';
+import { config } from '../infra/config.js';
 import {
   API_SOURCE_NAME, COUNTRIES_COLL_NAME, GAMES_COLL_NAME, LEAGUES_COLL_NAME, SCRAPER_MODULE, SPORT, TEAMS_COLL_NAME,
 } from '../config/index.js';
@@ -92,6 +93,25 @@ export async function populateLeagueTeams(db: Db): Promise<void> {
   }
   if (ops.length) await leagues.bulkWrite(ops, { ordered: false });
   logger.info(`populateLeagueTeams: ${changed} league(s) updated`);
+}
+
+/**
+ * Deletes games older than FIXTURES_KEEP_DAYS (the site shows upcoming games;
+ * old history was 3/4 of the collection). Batched, so the first big run does not
+ * hold one huge delete on Atlas.
+ */
+export async function pruneOldFixtures(db: Db, batchSize = 20_000): Promise<void> {
+  const fixtures = db.collection(GAMES_COLL_NAME);
+  const before = new Date(Date.now() - config.FIXTURES_KEEP_DAYS * 86_400_000);
+  let deleted = 0;
+  for (;;) {
+    const ids = (
+      await fixtures.find({ 'fixture.date': { $lt: before } }, { projection: { _id: 1 } }).limit(batchSize).toArray()
+    ).map((d) => d._id);
+    if (ids.length === 0) break;
+    deleted += (await fixtures.deleteMany({ _id: { $in: ids } })).deletedCount;
+  }
+  if (deleted) logger.info(`pruneOldFixtures: removed ${deleted} game(s) before ${before.toISOString().slice(0, 10)}`);
 }
 
 /** Keeps only the latest season of each team per league. */

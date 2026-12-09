@@ -29,6 +29,10 @@ const schema = z
     APIFOOTBALL_API_KEY: z.string().min(1).optional(),
     API_PLAN: z.enum(['FREE', 'PRO']).optional(),
     SCRAPER_LEAGUES: z.preprocess((v) => (v === '' ? undefined : v), leagueIds.optional()),
+    // Data retention: games older than this are deleted after each nightly run.
+    FIXTURES_KEEP_DAYS: z.coerce.number().int().min(7).default(180),
+    // Leagues whose current season ended more than this many days ago are not re-fetched.
+    SEASON_GRACE_DAYS: z.coerce.number().int().min(0).default(14),
   })
   .superRefine((env, ctx) => {
     if (!env.MONGO_URI && !(env.DB_USERNAME && env.DB_PASSWORD)) {
