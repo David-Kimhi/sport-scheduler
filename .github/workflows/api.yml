@@ -1,12 +1,14 @@
 # Builds the API/scraper image on GitHub (never on the VPS) and pushes it to
-# GHCR as ghcr.io/david-kimhi/sports-scheduler-api:{sha-<commit>,latest}.
-# The VPS only pulls; see scripts/deploy.sh.
-name: Build image
+# GHCR as ghcr.io/david-kimhi/sport-scheduler-api:{sha-<commit>,latest}.
+# Runs only when apps/api changes. The VPS only pulls; see scripts/deploy.sh.
+name: api
 
 on:
   push:
     branches: [main]
+    paths: ["apps/api/**", ".github/workflows/api.yml"]
   pull_request:
+    paths: ["apps/api/**", ".github/workflows/api.yml"]
   workflow_dispatch:
 
 permissions:
@@ -14,11 +16,15 @@ permissions:
   packages: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: api-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/david-kimhi/sports-scheduler-api
+  IMAGE: ghcr.io/david-kimhi/sport-scheduler-api
+
+defaults:
+  run:
+    working-directory: apps/api
 
 jobs:
   build:
@@ -30,6 +36,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
+          cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit -p .
@@ -45,8 +52,8 @@ jobs:
       - name: Build (and push on main)
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: Dockerfile.server
+          context: apps/api
+          file: apps/api/Dockerfile.server
           platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
@@ -55,5 +62,5 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api

@@ -51,7 +51,7 @@ Users can search across leagues, teams, and countries, preview upcoming fixtures
    npm run dev-nd
    ```
 
-5. Backend runs separately (Node + MongoDB), see sports-scheduler-be repo
+5. Backend runs separately (Node + MongoDB), see `apps/api`
 
    
 ---

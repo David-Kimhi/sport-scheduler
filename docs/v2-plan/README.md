@@ -1,5 +1,11 @@
 # Planned UI / product changes — inventory (2026-12-02)
 
+**Current roadmap (2026-12-03): `04-roadmap-2026-12-03.md`.** It holds the user's 5-item plan
+(portability, basketball, follow a player, users, new home screen) and the proposed order.
+The sections below are the older inventory it builds on.
+
+**Live updates and player availability design (2026-12-04): `05-live-updates-design.md`.**
+
 Collected before the foundation refactor so nothing gets lost. Sources: VS Code
 Copilot chat history, Copilot's private memory folder, git history of both repos,
 and files in this parent folder.
@@ -29,7 +35,7 @@ To restore the lost pieces: `git show d9651e5 -- src/pages/SearchPage.tsx` in
 
 ## 2. v2 "subscribe to a calendar" redesign (Oct 14, 2026) — planned only, no code
 
-- Your idea: `00-original-idea-note.txt` (same as the original `note.txt` in the parent folder).
+- Your idea: `00-original-idea-note.txt` (same as `../../note.txt`).
 - Copilot's plan: `01-copilot-plan.md` — 4 phases, feature branch list.
 - Copilot's detailed design: `02-copilot-design-draft.md` — data model, v2 API
   routes, page/component map, sequencing. Mongo-first for the new user/subscription data.
@@ -43,10 +49,10 @@ What actually happened:
 - Open decisions it raised: where to store users (Mongo vs Postgres — it suggested Neon/Supabase),
   auth approach, one vs multiple Google connections, unsubscribe cleanup policy.
 
-Note: `docs/agent-handoffs/01-architecture.md` (parent folder) (the multi-agent pipeline output) describes a
+Note: `../agent-handoffs/01-architecture.md` (the multi-agent pipeline output) describes a
 **court-booking / clubs** system — it does not match this product. Treat it as a
 reference for server constraints only, not as the product spec. The pipeline
-(parent folder: `scripts/run_pipeline.py`, `.github/prompts/`) stopped after step 1 of 5.
+(`../../scripts/run_pipeline.py`, `../../.github/prompts/`) stopped after step 1 of 5.
 
 ## 3. Other unmerged work (not the redesign)
 

@@ -1,3 +1,8 @@
+# Production stack (VPS). Run from the repo root.
+# Project name kept from the old repo so the Caddy certificate volumes and
+# container names stay the same.
+name: sports-scheduler-be
+
 # Memory budget on the 3.7 GB VPS (shared with portfoliochat): every service gets a
 # hard limit, and Node's heap is capped below it, so a leak or spike restarts that
 # one container instead of the kernel killing a random process on the server.
@@ -9,11 +14,11 @@ x-logging: &logging
 
 services:
   api:
-    # Built by GitHub Actions (.github/workflows/build.yml); the VPS only pulls.
+    # Built by GitHub Actions (.github/workflows/api.yml); the VPS only pulls.
     # No `build:` here on purpose: the server must never build images.
-    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
+    image: ghcr.io/david-kimhi/sport-scheduler-api:latest
     env_file:
-      - ./.env
+      - ./apps/api/.env
     environment:
       NODE_OPTIONS: --max-old-space-size=192
     expose:
@@ -30,8 +35,8 @@ services:
       start_period: 25s
 
   web:
-    # Built by GitHub Actions in the sports-scheduler-web repo.
-    image: ghcr.io/david-kimhi/sports-scheduler-web:latest
+    # Built by GitHub Actions (.github/workflows/web.yml).
+    image: ghcr.io/david-kimhi/sport-scheduler-web:latest
     environment:
       DOMAIN: sport-scheduler.com
       VITE_API_BASE: /api
@@ -41,9 +46,9 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-      - ../sports-scheduler-web/Caddyfile:/etc/custom/Caddyfile:ro
+      - ./apps/web/Caddyfile:/etc/custom/Caddyfile:ro
       # Logos are served from this folder (not bundled into the image).
-      - ../sports-scheduler-web/src/assets/logos:/srv/logos:ro
+      - ./apps/web/src/assets/logos:/srv/logos:ro
     command: ["caddy", "run", "--config", "/etc/custom/Caddyfile", "--adapter", "caddyfile"]
     depends_on:
       - api
@@ -67,7 +72,7 @@ services:
     logging: *logging
     working_dir: /web
     volumes:
-      - ../sports-scheduler-web:/web
+      - ./apps/web:/web
     environment:
       BACKEND_BASE: https://sport-scheduler.com/api
       FOOTBALL_ENDPOINT: /football
@@ -76,16 +81,16 @@ services:
 
   scraper:
     # Same image as the api; only the entrypoint differs.
-    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
+    image: ghcr.io/david-kimhi/sport-scheduler-api:latest
     command: ["node", "dist/scrape.js"]
     env_file:
-      - ./.env
+      - ./apps/api/.env
     environment:
       NODE_OPTIONS: --max-old-space-size=448
     mem_limit: 640m
     logging: *logging
     volumes:
-      - ./logs:/app/dist/logs                # same as /root/sports-scheduler-be/logs
+      - ./apps/api/logs:/app/dist/logs
     # don't restart a batch job forever:
     restart: "no"
 
