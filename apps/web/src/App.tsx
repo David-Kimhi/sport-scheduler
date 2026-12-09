@@ -1,7 +1,4 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import Home from './pages/Home.tsx';
-import Dashboard from './pages/Dashboard.tsx';
-import EntityPage from './pages/EntityPage.tsx';
 import Privacy from './pages/Privacy.tsx';
 import Login from './features/auth/Login.tsx';
 import AccountButton from './features/auth/AccountButton.tsx';
@@ -22,16 +19,14 @@ function App() {
     <AccountButton />
     <Routes>
       <Route path="/" element={<HomePage />} />
-      {/* The old search-and-pick-games page, until the new pages are live */}
-      <Route path="/classic" element={<Home />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/entity/:type/:id" element={<EntityPage />} />
       <Route path="/search" element={<FollowSearchPage />} />
       <Route path="/following" element={<FollowingPage />} />
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Navigate to="/login" replace />} />
+      {/* Old addresses (/classic, /dashboard, /entity/…) and typos go home. */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </div>
   );

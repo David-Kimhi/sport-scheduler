@@ -8,7 +8,7 @@ import { loadUser } from './auth/middleware.js';
 import { createAuthRouter, createMeRouter } from './auth/router.js';
 import type { UserStore } from './auth/users.js';
 import type { Calendar } from './follows/calendar.js';
-import { createGuestCalendarRouter, createMyFollowsRouter } from './follows/router.js';
+import { createMyFollowsRouter, createPublicFollowsRouter, type OnFollowed } from './follows/router.js';
 import type { FollowStore } from './follows/store.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
@@ -21,6 +21,7 @@ export interface AppServices {
   users: UserStore;
   follows: FollowStore;
   calendar: Calendar;
+  onFollowed: OnFollowed;
 }
 
 export function createApp(services: AppServices) {
@@ -48,7 +49,7 @@ export function createApp(services: AppServices) {
 
   app.use('/v1/football', createFootballRouter(services.football));
   app.use('/v1/analytics', createAnalyticsRouter(services.analytics));
-  app.use('/v1/football', createGuestCalendarRouter(services.calendar));
+  app.use('/v1/football', createPublicFollowsRouter(services.calendar, services.onFollowed));
 
   // Signed-in users. The site reaches these under /api (Caddy strips it).
   app.use(loadUser(services.users));

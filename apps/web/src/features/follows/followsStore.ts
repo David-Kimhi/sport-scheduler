@@ -51,6 +51,15 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : (await res.json()).data;
 }
 
+/** Counts the follow toward its teams' and league's popularity (nothing about the user). */
+function report(rule: FollowRule) {
+  void fetch(`${AUTH_BASE}/v1/football/followed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(rule),
+  }).catch(() => {});
+}
+
 async function load() {
   const res = await fetch(API, { credentials: "same-origin" }).catch(() => null);
   if (!res || res.status === 401 || !res.ok) {
@@ -100,6 +109,7 @@ export const followsActions = {
     if (state.mode === "user") {
       const f = await call<Follow>(API, { method: "POST", body: JSON.stringify(input) });
       set({ follows: [...state.follows, f] });
+      report(f.rule);
       return f;
     }
     if (state.follows.length >= MAX_FOLLOWS) throw new Error(`You can follow up to ${MAX_FOLLOWS} searches`);
@@ -113,6 +123,7 @@ export const followsActions = {
     const follows = [...state.follows, f];
     writeLocal(follows);
     set({ follows });
+    report(f.rule);
     return f;
   },
 

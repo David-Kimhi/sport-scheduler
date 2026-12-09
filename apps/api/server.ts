@@ -21,6 +21,12 @@ async function startServer() {
     users: await createUserStore(usersDb),
     follows: await createFollowStore(usersDb),
     calendar: createCalendar(repos),
+    onFollowed: async (rule) => {
+      await Promise.all([
+        ...rule.teamIds.map((id) => repos.popularity.increment('teams', id)),
+        ...(rule.leagueId === null ? [] : [repos.popularity.increment('leagues', rule.leagueId)]),
+      ]);
+    },
   });
   const server = app.listen(config.PORT, () => {
     console.log(`Server running on port ${config.PORT}`);

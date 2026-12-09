@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const UPDATED = "December 9, 2026";
+const UPDATED = "December 10, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -45,12 +45,20 @@ export default function Privacy() {
           </p>
         </Section>
 
-        <Section title="Searches">
+        <Section title="Follows">
           <p>
-            To improve search we record the searches made on the site, with the time, the browser
-            type and the IP address. If you allow the browser to share your location, we use it to
-            show your area and record it with the search. To turn coordinates into a city name, they
-            are sent to BigDataCloud's geocoding service.
+            If you're not signed in, the teams and leagues you follow are kept only in your browser.
+            If you are, they're kept with your account. Each time anyone follows a team or league we
+            add one to that team's or league's count, which ranks the popular picks; the count holds
+            nothing about who followed.
+          </p>
+        </Section>
+
+        <Section title="Location">
+          <p>
+            Only if you press "Use my location": your browser shares your position, and we send it to
+            BigDataCloud's geocoding service to find your country. The country is kept in your browser
+            to show popular teams there; it isn't sent to us.
           </p>
         </Section>
 

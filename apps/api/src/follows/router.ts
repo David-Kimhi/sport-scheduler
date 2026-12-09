@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 import {
-  calendarQuery, followImport, followInput, followPatch, guestCalendarBody,
-  type CalendarQuery, type GuestCalendarBody,
+  calendarQuery, followImport, followInput, followPatch, followRule, guestCalendarBody,
+  type CalendarQuery, type FollowRule, type GuestCalendarBody,
 } from '../contracts/follows.js';
 import { requireUser, sameOrigin } from '../auth/middleware.js';
 import { validate } from '../middleware/validate.js';
@@ -49,12 +49,27 @@ export function createMyFollowsRouter(store: FollowStore, calendar: Calendar) {
   return router;
 }
 
-/** POST /v1/football/calendar: a guest's calendar, from the follows kept in their browser. */
-export function createGuestCalendarRouter(calendar: Calendar) {
+/** Counts a new follow toward the "popular" ranking of its teams and league. */
+export type OnFollowed = (rule: FollowRule) => Promise<void>;
+
+/** /v1/football/*: routes that work without signing in. */
+export function createPublicFollowsRouter(calendar: Calendar, onFollowed: OnFollowed) {
   const router = express.Router();
+
+  /** A guest's calendar, from the follows kept in their browser. */
   router.post('/calendar', validate(guestCalendarBody, 'body'), async (req, res) => {
     const { follows, ...range } = body<GuestCalendarBody>(req);
     sendOk(res, await calendar.games(follows, range));
   });
+
+  /**
+   * The site reports each new follow (guest or signed in) here. Only the teams and
+   * league are counted, nothing about who followed.
+   */
+  router.post('/followed', validate(followRule, 'body'), async (req, res) => {
+    await onFollowed(body<FollowRule>(req)).catch(() => {}); // never fail a follow because of a counter
+    res.status(204).end();
+  });
+
   return router;
 }
