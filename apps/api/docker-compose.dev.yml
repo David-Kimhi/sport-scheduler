@@ -31,8 +31,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.server
+    env_file:
+      - path: ./.env.auth   # optional: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET for local sign-in
+        required: false
     environment:
       <<: *local-db
+      PUBLIC_URL: http://localhost:5173   # the Vite dev site, which proxies /api here
     ports:
       - "127.0.0.1:3000:3000"
     init: true

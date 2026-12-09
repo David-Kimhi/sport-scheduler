@@ -9,7 +9,9 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
   const start = Date.now();
   res.on('finish', () => {
     const ms = Date.now() - start;
-    console.log(`[${requestId}] ${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms`);
+    // Sign-in callbacks carry one-time codes in the query: log the path only.
+    const url = req.originalUrl.startsWith('/auth/') ? req.originalUrl.split('?')[0] : req.originalUrl;
+    console.log(`[${requestId}] ${req.method} ${url} ${res.statusCode} ${ms}ms`);
   });
 
   next();

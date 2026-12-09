@@ -2,3 +2,6 @@ node_modules/
 .env
 .DS_Store
 *.log
+
+# Local Google sign-in keys for the dev stack
+.env.auth

@@ -54,7 +54,7 @@ so **no calendar permission and no Google review**.
 - Header actions: **Add to Google Calendar**, **Add to Apple / Outlook** (feed link),
   and the subscribed state ("Synced to Google").
 - Empty state for new users: suggest teams to follow, not a blank grid.
-- Works signed out (follows from the browser), with a prompt to sign in to sync.
+- Works fully signed out (follows from the browser); sign-in required only for "Add to Google Calendar".
 
 **Feed link (`.ics`) for everyone else:** `https://sport-scheduler.com/cal/<token>.ics`,
 a secret per-user link that Apple Calendar, Outlook and others subscribe to. It's
@@ -72,10 +72,17 @@ gcal_calendars { userId (or teamId), googleCalendarId, createdAt }
 gcal_events    { googleCalendarId, fixtureId, googleEventId }   index fixtureId
 ```
 
-## Before sign-in
+## When sign-in is asked for (decided 2026-12-09)
 
-- Follows are kept in the browser (localStorage), so Subscribe works right away.
-- When the user signs in, they are merged into the account.
+- **Never forced on opening the site.** A small optional "Sign in" button sits in the
+  top-right corner of every page.
+- Without an account, people can **follow teams and leagues** and use the **Calendar page**
+  fully. Follows are kept in the browser (localStorage).
+- Sign-in is **required** only when they click "Add to Google Calendar": we then need
+  their follows on our server to keep their Google calendar updated. After signing in,
+  the browser's follows are merged into the account and the Google calendar is set up.
+- Once signed in, the corner shows their photo and account menu instead.
+- Later, a quiet "Sync across devices" link on the Calendar page can offer sign-in too.
 
 ## API (new, under `/v1/me`)
 
@@ -99,9 +106,9 @@ gcal_events    { googleCalendarId, fixtureId, googleEventId }   index fixtureId
 ## What you need to do once
 
 In Google Cloud Console, create an **OAuth client** (type "Web application") with
-redirect URI `https://sport-scheduler.com/auth/google/callback` and
-`http://localhost:3000/auth/google/callback`. Put the client id and secret in
-`apps/api/.env` on the server and locally. I'll give exact steps when we get there.
+redirect URIs `https://sport-scheduler.com/api/auth/google/callback` and
+`http://localhost:5173/api/auth/google/callback`. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in
+`apps/api/.env` on the server and in `apps/api/.env.auth` locally (git-ignored). I'll give exact steps when we get there.
 
 ## Build order
 

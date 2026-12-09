@@ -34,4 +34,11 @@ export default defineConfig({
     tailwindcss(),
     serveLogosInDev(),
   ],
+  // Same shape as production (Caddy): /api/* goes to the API with /api removed,
+  // so sign-in cookies are first-party in dev too.
+  server: {
+    proxy: {
+      '/api': { target: 'http://localhost:3000', rewrite: (p) => p.replace(/^\/api/, '') },
+    },
+  },
 })

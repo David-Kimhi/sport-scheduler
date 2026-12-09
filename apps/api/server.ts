@@ -5,6 +5,7 @@ import { SPORT } from './src/config/index.js';
 import { config } from './src/infra/config.js';
 import { closeMongo, getDb } from './src/infra/mongo.js';
 import { createRepositories } from './src/repositories/index.js';
+import { createUserStore, USERS_DB } from './src/auth/users.js';
 import { createAnalyticsService } from './src/services/analytics.service.js';
 import { createFootballService } from './src/services/football.service.js';
 
@@ -14,6 +15,7 @@ async function startServer() {
   const app = createApp({
     football: createFootballService(repos),
     analytics: createAnalyticsService(repos.searchEvents),
+    users: await createUserStore(await getDb(USERS_DB)),
   });
   const server = app.listen(config.PORT, () => {
     console.log(`Server running on port ${config.PORT}`);

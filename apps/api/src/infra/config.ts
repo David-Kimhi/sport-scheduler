@@ -33,6 +33,13 @@ const schema = z
     FIXTURES_KEEP_DAYS: z.coerce.number().int().min(7).default(180),
     // Leagues whose current season ended more than this many days ago are not re-fetched.
     SEASON_GRACE_DAYS: z.coerce.number().int().min(0).default(14),
+
+    // Sign-in with Google. Without these, /auth/google answers 503 (sign-in off).
+    GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().trim().min(1).optional(),
+    // Public address of the site; the API is reached under <PUBLIC_URL>/api.
+    PUBLIC_URL: z.string().url().default('https://sport-scheduler.com'),
+    SESSION_DAYS: z.coerce.number().int().min(1).default(30),
   })
   .superRefine((env, ctx) => {
     if (!env.MONGO_URI && !(env.DB_USERNAME && env.DB_PASSWORD)) {

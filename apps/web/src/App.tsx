@@ -1,10 +1,10 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Home from './pages/Home.tsx';
 import Dashboard from './pages/Dashboard.tsx';
 import EntityPage from './pages/EntityPage.tsx';
 import Privacy from './pages/Privacy.tsx';
 import Login from './features/auth/Login.tsx';
-import Register from './features/auth/Register.tsx';
+import AccountButton from './features/auth/AccountButton.tsx';
 import { useEffect } from "react";
 import { setThemeVariablesFromArray } from "./shared/utils/shadeGenerator.utils.ts";
 
@@ -15,13 +15,14 @@ function App() {
 
   return (
     <div className='bg-primary'>
+    <AccountButton />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/entity/:type/:id" element={<EntityPage />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
     </Routes>
     </div>
   );
