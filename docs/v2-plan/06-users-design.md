@@ -20,8 +20,9 @@ there is no auth code in the API.
 
 ## Calendar (updated 2026-12-09)
 
-**Source of truth is our site:** a calendar area on sport-scheduler.com where the user
-sees and manages their games. Nothing ever writes into the user's own Google account,
+**Source of truth is our site:** a dedicated **Calendar page** (`/calendar`) on
+sport-scheduler.com where the user sees and manages their games. This is one of the
+app's **key features** and gets its own UI design pass (see below). Nothing ever writes into the user's own Google account,
 so **no calendar permission and no Google review**.
 
 **"Add to Google Calendar"** subscribes the user to a Google calendar that **we own**
@@ -41,6 +42,19 @@ so **no calendar permission and no Google review**.
   so no per-user sharing grant is needed, and created through a slow queue.
   Watch for `quotaExceeded`. If growth hits the limits, switch to **one calendar per
   team or league** (thousands at most, created once, updated once per change).
+
+**Calendar page: UI goals** (to be designed with mockups before building)
+- A main nav entry, not a setting: Home · Search · **Calendar** · Account.
+- Views: **agenda** (default on mobile: day headers, game cards with time, teams,
+  logos, competition), **week** and **month** (desktop), and a "today" jump.
+- Filters: by sport, team, league; colour per followed team or sport.
+- Game card states: upcoming, live (score), finished (result), postponed or
+  cancelled (struck through, with the reason), player status (OUT, QUESTIONABLE) later.
+- Actions on a game: hide this game, mute alerts, open the game or team page.
+- Header actions: **Add to Google Calendar**, **Add to Apple / Outlook** (feed link),
+  and the subscribed state ("Synced to Google").
+- Empty state for new users: suggest teams to follow, not a blank grid.
+- Works signed out (follows from the browser), with a prompt to sign in to sync.
 
 **Feed link (`.ics`) for everyone else:** `https://sport-scheduler.com/cal/<token>.ics`,
 a secret per-user link that Apple Calendar, Outlook and others subscribe to. It's
@@ -93,7 +107,7 @@ redirect URI `https://sport-scheduler.com/auth/google/callback` and
 
 1. Users and sessions plus Google sign-in (API, then the sign-in button).
 2. Follows: API plus localStorage merge.
-3. Site calendar area plus the `.ics` feed.
+3. Calendar page (UI design with mockups first, then build) plus the `.ics` feed.
 4. Our Google calendars plus the "Add to Google Calendar" button (needs a Google
    service account; no user permission).
 5. Account page: follows, calendar links, delete account.
