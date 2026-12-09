@@ -1,0 +1,30 @@
+{
+    "compilerOptions": {
+      "target": "ES2020",
+      "module": "ESNext",
+      "moduleResolution": "Node",
+      "moduleDetection": "force",
+      "esModuleInterop": true,
+      "allowSyntheticDefaultImports": true,
+      "resolveJsonModule": true,
+      "skipLibCheck": true,
+      "strict": true,
+      "rootDir": ".",              
+      "lib": ["ES2024", "DOM", "DOM.Iterable"],
+      // "allowJs": true,
+      "jsx": "preserve",
+      "forceConsistentCasingInFileNames": true,
+      "useUnknownInCatchVariables": true,
+      "noImplicitOverride": true,
+      "verbatimModuleSyntax": true,
+      "paths": {
+      },
+      "typeRoots": ["src/types", "node_modules/@types"],
+      "types": ["node"],
+      "outDir": "dist"           // where compiled JS files go
+    },
+    "include": ["**/*.ts"],
+    // src/tests holds local, git-ignored scratch files; keep them out of the build.
+    "exclude": ["node_modules", "dist", "src/tests"]
+}
+  

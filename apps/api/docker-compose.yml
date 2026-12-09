@@ -1,0 +1,98 @@
+# Memory budget on the 3.7 GB VPS (shared with portfoliochat): every service gets a
+# hard limit, and Node's heap is capped below it, so a leak or spike restarts that
+# one container instead of the kernel killing a random process on the server.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    # Built by GitHub Actions (.github/workflows/build.yml); the VPS only pulls.
+    # No `build:` here on purpose: the server must never build images.
+    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
+    env_file:
+      - ./.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+    expose:
+      - "3000"
+    restart: unless-stopped
+    init: true
+    mem_limit: 320m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health || wget -qO- http://localhost:3000/health >/dev/null || (nc -z localhost 3000)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  web:
+    # Built by GitHub Actions in the sports-scheduler-web repo.
+    image: ghcr.io/david-kimhi/sports-scheduler-web:latest
+    environment:
+      DOMAIN: sport-scheduler.com
+      VITE_API_BASE: /api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ../sports-scheduler-web/Caddyfile:/etc/custom/Caddyfile:ro
+      # Logos are served from this folder (not bundled into the image).
+      - ../sports-scheduler-web/src/assets/logos:/srv/logos:ro
+    command: ["caddy", "run", "--config", "/etc/custom/Caddyfile", "--adapter", "caddyfile"]
+    depends_on:
+      - api
+    restart: unless-stopped
+    init: true
+    mem_limit: 160m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - default        # internal network for api:3000
+      - web            # shared network with portfoliochat
+
+  web-jobs:
+    image: node:20-alpine
+    mem_limit: 384m
+    logging: *logging
+    working_dir: /web
+    volumes:
+      - ../sports-scheduler-web:/web
+    environment:
+      BACKEND_BASE: https://sport-scheduler.com/api
+      FOOTBALL_ENDPOINT: /football
+      VITE_API_BASE: https://sport-scheduler.com/api
+      VITE_FOOTBALL_ENDPOINT: /football
+
+  scraper:
+    # Same image as the api; only the entrypoint differs.
+    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
+    command: ["node", "dist/scrape.js"]
+    env_file:
+      - ./.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=448
+    mem_limit: 640m
+    logging: *logging
+    volumes:
+      - ./logs:/app/dist/logs                # same as /root/sports-scheduler-be/logs
+    # don't restart a batch job forever:
+    restart: "no"
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+
+networks:
+  web:
+    external: true     # 👈 shared network
