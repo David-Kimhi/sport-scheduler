@@ -96,6 +96,8 @@ export interface TeamDto {
   logo: string;
   season: number;
   league: number;
+  /** Only present (true) for national teams, e.g. "England"; club teams omit it. */
+  national?: true;
 }
 
 export interface GameDto {

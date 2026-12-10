@@ -3,7 +3,11 @@ import type { CalendarGame, FollowRule } from "./types";
 
 const FOOTBALL = `${AUTH_BASE}/v1/football`;
 
-export interface TeamHit { id: number; name: string; country: string }
+export interface TeamHit { id: number; name: string; country: string; national?: true }
+export interface CountryHit { code: string; name: string; flag: string }
+
+/** "National team" for teams named after their country, otherwise the country. */
+export const teamSub = (t: TeamHit) => (t.national ? "National team" : t.country);
 export interface LeagueHit { id: number; name: string; country: string; type: string }
 
 interface SearchArgs { word?: string; teamIds?: number[]; leagueIds?: number[]; countryCodes?: string[]; limit?: number }
@@ -18,7 +22,7 @@ export async function search({ word = "", teamIds = [], leagueIds = [], countryC
   const res = await fetch(`${FOOTBALL}/search?${p}`, { signal });
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
   const d = (await res.json()).data;
-  return { teams: d.teams as TeamHit[], leagues: d.leagues as LeagueHit[] };
+  return { countries: (d.countries ?? []) as CountryHit[], teams: d.teams as TeamHit[], leagues: d.leagues as LeagueHit[] };
 }
 
 export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

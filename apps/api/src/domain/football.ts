@@ -41,7 +41,10 @@ export function toLeague(d: any): LeagueDto {
 
 export function toTeam(d: any): TeamDto {
   const t = d.team ?? {};
-  return { _id: d._id, id: t.id, name: t.name, country: t.country, code: t.code, logo: t.logo, season: t.season, league: t.league };
+  return {
+    _id: d._id, id: t.id, name: t.name, country: t.country, code: t.code, logo: t.logo, season: t.season, league: t.league,
+    ...(t.national === true ? { national: true as const } : {}),
+  };
 }
 
 export function toGame(d: any): GameDto {

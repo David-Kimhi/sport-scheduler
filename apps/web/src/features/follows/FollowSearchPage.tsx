@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Logo } from "../../shared/components/Logo";
-import { gamesFor, search, type LeagueHit, type TeamHit } from "./api";
+import { gamesFor, search, teamSub, type CountryHit, type LeagueHit, type TeamHit } from "./api";
 import { followsActions, useFollows } from "./followsStore";
 import { MAX_FOLLOW_TEAMS, describeFilters, ruleToParams, sameRule, type CalendarGame, type Competition, type FollowRule, type Venue } from "./types";
 import { GameRow, Segmented, TeamCard, Toast, Toggle, TopBar, card, page } from "./ui";
@@ -84,16 +84,33 @@ export default function FollowSearchPage() {
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const word = useDebounced(text.trim(), 200);
-  const [hits, setHits] = useState<{ teams: TeamHit[]; leagues: LeagueHit[] }>({ teams: [], leagues: [] });
+  const EMPTY = { countries: [] as CountryHit[], teams: [] as TeamHit[], leagues: [] as LeagueHit[] };
+  const [hits, setHits] = useState(EMPTY);
+  // A country narrows the suggestions to its leagues and teams (and the international
+  // cups they play in). It only helps finding; a follow is still teams and a league.
+  const [country, setCountry] = useState<CountryHit | null>(null);
   useEffect(() => {
-    if (!focused || (!word && rule.leagueId === null)) { setHits({ teams: [], leagues: [] }); return; }
+    if (!focused || (!word && rule.leagueId === null && !country)) { setHits(EMPTY); return; }
     const ctl = new AbortController();
     // With a league picked, suggest its teams (also with no text).
-    search({ word, leagueIds: rule.leagueId !== null ? [rule.leagueId] : [], limit: word ? 8 : 12 }, ctl.signal)
-      .then((r) => setHits({ teams: r.teams.filter((t) => !rule.teamIds.includes(t.id)), leagues: rule.leagueId === null ? r.leagues : [] }))
+    search({
+      word,
+      leagueIds: rule.leagueId !== null ? [rule.leagueId] : [],
+      countryCodes: country ? [country.code] : [],
+      limit: word ? 8 : 12,
+    }, ctl.signal)
+      .then((r) => setHits({
+        countries: country || rule.leagueId !== null ? [] : r.countries.slice(0, 4),
+        teams: r.teams.filter((t) => !rule.teamIds.includes(t.id)),
+        // In a country, the most popular few (its top league, the Champions League…),
+        // so its teams still show without scrolling; typing searches them all.
+        leagues: rule.leagueId !== null ? [] : country && !word ? r.leagues.slice(0, 5) : r.leagues,
+      }))
       .catch(() => {});
     return () => ctl.abort();
-  }, [word, focused, rule.leagueId, rule.teamIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- EMPTY is a constant shape
+  }, [word, focused, rule.leagueId, rule.teamIds, country]);
+  const pickCountry = (c: CountryHit) => { setCountry(c); setText(""); };
 
   const full = rule.teamIds.length >= MAX_FOLLOW_TEAMS;
   const addTeam = (t: TeamHit) => {
@@ -197,6 +214,13 @@ export default function FollowSearchPage() {
                 <button aria-label={`Remove ${t.name}`} onClick={() => setRule({ ...rule, teamIds: rule.teamIds.filter((x) => x !== t.id) })} className="px-1 text-[15px] leading-none text-[#6B7A86]">×</button>
               </span>
             ))}
+            {country && (
+              <span className="flex items-center gap-1.5 rounded-full border border-[#DDE2E6] py-0.5 pl-1 pr-1 text-[13px] font-semibold">
+                <img src={country.flag} alt="" className="h-[18px] w-[24px] rounded-[3px] object-cover" />
+                {country.name}
+                <button aria-label={`Stop searching in ${country.name}`} onClick={() => setCountry(null)} className="px-1 text-[15px] leading-none text-[#6B7A86]">×</button>
+              </span>
+            )}
             {league && (
               <span className="flex items-center gap-1.5 rounded-full bg-[#14202B] py-0.5 pl-1 pr-1 text-[13px] font-semibold text-white">
                 <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-white"><Logo type="league" id={league.id} alt="" className="h-4 w-4 object-contain" /></span>
@@ -210,28 +234,36 @@ export default function FollowSearchPage() {
               onChange={(e) => setText(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
-              placeholder={full ? `${MAX_FOLLOW_TEAMS} teams is the most` : teams.length || league ? `Add team (${teams.length}/${MAX_FOLLOW_TEAMS})` : "Search a team or league"}
+              placeholder={full ? `${MAX_FOLLOW_TEAMS} teams is the most` : teams.length || league ? `Add team (${teams.length}/${MAX_FOLLOW_TEAMS})` : country ? `Teams and leagues in ${country.name}` : "Search a country, league or team"}
               disabled={full}
               className="min-w-[140px] flex-1 bg-transparent px-2 py-1.5 text-[15px] outline-none placeholder:text-[#8A96A0]"
             />
           </div>
 
-          {focused && (hits.teams.length > 0 || hits.leagues.length > 0) && (
+          {focused && (hits.countries.length > 0 || hits.teams.length > 0 || hits.leagues.length > 0) && (
             <div className={`${card} absolute left-0 right-0 top-full z-40 mt-2 max-h-[60vh] overflow-auto p-2 shadow-lg`}>
-              {hits.teams.length > 0 && <div className="px-2 pb-1 pt-1 text-[11px] font-semibold text-[#6B7A86]">{league && !word ? `${league.name} teams` : "Teams"}</div>}
-              {hits.teams.map((t) => (
-                <button key={`t${t.id}`} onMouseDown={(e) => e.preventDefault()} onClick={() => addTeam(t)} className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left hover:bg-[#F4F5F7]">
-                  <Logo type="team" id={t.id} name={t.name} alt="" className="h-7 w-7 object-contain" />
-                  <span className="flex-1 text-[14px] font-semibold">{t.name}</span>
-                  <span className="text-[12px] text-[#6B7A86]">{t.country}</span>
+              {hits.countries.length > 0 && <div className="px-2 pb-1 pt-1 text-[11px] font-semibold text-[#6B7A86]">Countries</div>}
+              {hits.countries.map((c) => (
+                <button key={`c${c.code}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pickCountry(c)} className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left hover:bg-[#F4F5F7]">
+                  <img src={c.flag} alt="" className="h-5 w-7 rounded-[3px] object-cover" />
+                  <span className="flex-1 text-[14px] font-semibold">{c.name}</span>
+                  <span className="text-[12px] text-[#6B7A86]">Leagues and teams →</span>
                 </button>
               ))}
-              {hits.leagues.length > 0 && <div className="px-2 pb-1 pt-2 text-[11px] font-semibold text-[#6B7A86]">Leagues</div>}
+              {hits.leagues.length > 0 && <div className="px-2 pb-1 pt-2 text-[11px] font-semibold text-[#6B7A86]">{country && !word ? `Leagues in ${country.name}` : "Leagues"}</div>}
               {hits.leagues.map((l) => (
                 <button key={`l${l.id}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pickLeague(l)} className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left hover:bg-[#F4F5F7]">
                   <Logo type="league" id={l.id} alt="" className="h-7 w-7 object-contain" />
                   <span className="flex-1 text-[14px] font-semibold">{l.name}</span>
                   <span className="text-[12px] text-[#6B7A86]">{l.country}</span>
+                </button>
+              ))}
+              {hits.teams.length > 0 && <div className="px-2 pb-1 pt-2 text-[11px] font-semibold text-[#6B7A86]">{league && !word ? `${league.name} teams` : country && !word ? `Teams in ${country.name}` : "Teams"}</div>}
+              {hits.teams.map((t) => (
+                <button key={`t${t.id}`} onMouseDown={(e) => e.preventDefault()} onClick={() => addTeam(t)} className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left hover:bg-[#F4F5F7]">
+                  <Logo type="team" id={t.id} name={t.name} alt="" className="h-7 w-7 object-contain" />
+                  <span className="flex-1 text-[14px] font-semibold">{t.name}</span>
+                  <span className="text-[12px] text-[#6B7A86]">{teamSub(t)}</span>
                 </button>
               ))}
             </div>
@@ -283,7 +315,7 @@ export default function FollowSearchPage() {
             <h2 className="mb-3 text-[16px] font-bold">Popular teams</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
               {popularTeams.slice(0, 10).map((t) => (
-                <button key={t.id} onClick={() => addTeam(t)} className="text-left"><TeamCard id={t.id} name={t.name} sub={t.country} /></button>
+                <button key={t.id} onClick={() => addTeam(t)} className="text-left"><TeamCard id={t.id} name={t.name} sub={teamSub(t)} /></button>
               ))}
             </div>
           </section>
