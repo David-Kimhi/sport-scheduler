@@ -17,6 +17,11 @@ export const followFilters = z.object({
   weekendsOnly: z.boolean().default(false),
   /** Kick-off at or after this hour, in the viewer's time zone. */
   fromHour: z.number().int().min(0).max(23).nullable().default(null),
+  /**
+   * Country code (e.g. "GB-ENG"): only games with a team from that country, e.g. the
+   * Champions League games of English clubs. Only for a league follow; ignored with teams.
+   */
+  country: z.string().regex(/^[A-Z]{2}(-[A-Z]{3})?$/).nullable().default(null),
 }).strict();
 export type FollowFilters = z.infer<typeof followFilters>;
 

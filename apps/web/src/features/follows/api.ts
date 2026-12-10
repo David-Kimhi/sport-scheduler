@@ -25,6 +25,14 @@ export async function search({ word = "", teamIds = [], leagueIds = [], countryC
   return { countries: (d.countries ?? []) as CountryHit[], teams: d.teams as TeamHit[], leagues: d.leagues as LeagueHit[] };
 }
 
+let countriesCache: Promise<CountryHit[]> | null = null;
+/** Every country (name, code, flag), fetched once. */
+export function allCountries(): Promise<CountryHit[]> {
+  countriesCache ??= fetch(`${FOOTBALL}/countries`).then((r) => (r.ok ? r.json() : { data: [] })).then((d) => d.data ?? [])
+    .catch(() => { countriesCache = null; return []; });
+  return countriesCache;
+}
+
 export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 /** Upcoming games for follow rules (works signed in or not: the rules travel in the body). */

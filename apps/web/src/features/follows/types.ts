@@ -11,6 +11,8 @@ export interface FollowFilters {
   competition: Competition;
   weekendsOnly: boolean;
   fromHour: number | null;
+  /** Country code: only games with a team from it (league follows only). Older follows lack it. */
+  country?: string | null;
 }
 
 export interface FollowRule {
@@ -47,7 +49,7 @@ export interface CalendarGame {
   followIds: string[];
 }
 
-export const DEFAULT_FILTERS: FollowFilters = { venue: "any", competition: "any", weekendsOnly: false, fromHour: null };
+export const DEFAULT_FILTERS: FollowFilters = { venue: "any", competition: "any", weekendsOnly: false, fromHour: null, country: null };
 
 /** Same teams (any order), league and filters. */
 export function sameRule(a: FollowRule, b: FollowRule) {
@@ -56,7 +58,7 @@ export function sameRule(a: FollowRule, b: FollowRule) {
 }
 
 function normFilters(f: FollowFilters): FollowFilters {
-  return { venue: f.venue, competition: f.competition, weekendsOnly: f.weekendsOnly, fromHour: f.fromHour };
+  return { venue: f.venue, competition: f.competition, weekendsOnly: f.weekendsOnly, fromHour: f.fromHour, country: f.country ?? null };
 }
 
 /** "Home · Cups · Weekends · From 19:00", or "" with no filters. */
@@ -80,6 +82,7 @@ export function ruleToParams(rule: FollowRule, extra: Record<string, string> = {
   if (f.competition !== "any") p.set("comp", f.competition);
   if (f.weekendsOnly) p.set("wk", "1");
   if (f.fromHour !== null) p.set("from", String(f.fromHour));
+  if (f.country) p.set("country", f.country);
   Object.entries(extra).forEach(([k, v]) => p.set(k, v));
   return p;
 }

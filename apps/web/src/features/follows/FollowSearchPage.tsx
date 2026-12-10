@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Logo } from "../../shared/components/Logo";
-import { gamesFor, search, teamSub, type CountryHit, type LeagueHit, type TeamHit } from "./api";
+import { allCountries, gamesFor, search, teamSub, type CountryHit, type LeagueHit, type TeamHit } from "./api";
 import { followsActions, useFollows } from "./followsStore";
 import { MAX_FOLLOW_TEAMS, describeFilters, ruleToParams, sameRule, type CalendarGame, type Competition, type FollowRule, type Venue } from "./types";
 import { GameRow, Segmented, TeamCard, Toast, Toggle, TopBar, card, page } from "./ui";
@@ -30,14 +30,16 @@ function readRule(p: URLSearchParams): FollowRule {
       competition: comp === "league" || comp === "cup" ? comp : "any",
       weekendsOnly: p.get("wk") === "1",
       fromHour: from !== null && /^\d{1,2}$/.test(from) && Number(from) < 24 ? Number(from) : null,
+      country: /^[A-Z]{2}(-[A-Z]{3})?$/.test(p.get("country") ?? "") ? p.get("country") : null,
     },
   };
 }
 
-/** "Beitar Jerusalem + Maccabi Tel Aviv · Ligat Ha'al" */
-function autoName(teams: Named[], league: Named | null) {
+/** "Beitar Jerusalem + Maccabi Tel Aviv · Ligat Ha'al", or "UEFA Champions League · England teams" */
+function autoName(teams: Named[], league: Named | null, country: CountryHit | null) {
   const t = teams.length > 2 ? `${teams[0].name} + ${teams.length - 1} more` : teams.map((x) => x.name).join(" + ");
-  return [t, league?.name].filter(Boolean).join(" · ");
+  const c = !teams.length && country ? `${country.name} teams` : "";
+  return [t, league?.name, c].filter(Boolean).join(" · ");
 }
 
 function useDebounced<T>(value: T, ms: number) {
@@ -88,19 +90,24 @@ export default function FollowSearchPage() {
   const [hits, setHits] = useState(EMPTY);
   // A country narrows the suggestions to its leagues and teams (and the international
   // cups they play in). It only helps finding; a follow is still teams and a league.
-  const [country, setCountry] = useState<CountryHit | null>(null);
+  const [countryList, setCountryList] = useState<CountryHit[]>([]);
+  useEffect(() => { void allCountries().then(setCountryList); }, []);
+  const country = (rule.filters.country && countryList.find((c) => c.code === rule.filters.country)) || null;
+  const setCountry = (c: CountryHit | null) => setFilters({ country: c?.code ?? null });
   useEffect(() => {
-    if (!focused || (!word && rule.leagueId === null && !country)) { setHits(EMPTY); return; }
+    if (!focused || (!word && rule.leagueId === null && !rule.filters.country)) { setHits(EMPTY); return; }
     const ctl = new AbortController();
     // With a league picked, suggest its teams (also with no text).
     search({
       word,
       leagueIds: rule.leagueId !== null ? [rule.leagueId] : [],
-      countryCodes: country ? [country.code] : [],
+      countryCodes: rule.filters.country ? [rule.filters.country] : [],
       limit: word ? 8 : 12,
     }, ctl.signal)
       .then((r) => setHits({
-        countries: country || rule.leagueId !== null ? [] : r.countries.slice(0, 4),
+        // Typing a country's name always offers it (picking one replaces the current one).
+        // ("World" has no code: it isn't a country to pick.)
+        countries: word ? r.countries.filter((c) => c.code && c.code !== rule.filters.country).slice(0, 4) : [],
         teams: r.teams.filter((t) => !rule.teamIds.includes(t.id)),
         // In a country, the most popular few (its top league, the Champions League…),
         // so its teams still show without scrolling; typing searches them all.
@@ -109,7 +116,7 @@ export default function FollowSearchPage() {
       .catch(() => {});
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- EMPTY is a constant shape
-  }, [word, focused, rule.leagueId, rule.teamIds, country]);
+  }, [word, focused, rule.leagueId, rule.teamIds, rule.filters.country]);
   const pickCountry = (c: CountryHit) => { setCountry(c); setText(""); };
 
   const full = rule.teamIds.length >= MAX_FOLLOW_TEAMS;
@@ -146,6 +153,8 @@ export default function FollowSearchPage() {
   }, [rule.teamIds]);
 
   // ── The games this search matches ──
+  // With teams picked, the country only helped finding them; it isn't part of the follow.
+  const saved: FollowRule = rule.teamIds.length && rule.filters.country ? { ...rule, filters: { ...rule.filters, country: null } } : rule;
   const valid = rule.teamIds.length > 0 || rule.leagueId !== null;
   const [games, setGames] = useState<CalendarGame[] | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -153,16 +162,17 @@ export default function FollowSearchPage() {
     if (!valid) { setGames(null); return; }
     const ctl = new AbortController();
     setGames(null);
-    gamesFor([{ id: "search", rule }], {}, ctl.signal).then(setGames).catch(() => {});
+    gamesFor([{ id: "search", rule: saved }], {}, ctl.signal).then(setGames).catch(() => {});
     return () => ctl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `saved` is derived from `rule`
   }, [rule, valid]);
 
   // ── Follow ──
-  const existing = follows.find((f) => sameRule(f.rule, rule));
+  const existing = follows.find((f) => sameRule(f.rule, saved));
   const [toast, setToast] = useState<{ text: string; followId?: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const name = autoName(teams, league);
+  const name = autoName(teams, league, country);
   // A shared link's names are still loading: don't save "…" as the follow's name.
   const namesReady = teams.every((t) => names.team.has(t.id)) && (rule.leagueId === null || names.league.has(rule.leagueId));
 
@@ -170,13 +180,13 @@ export default function FollowSearchPage() {
     setBusy(true);
     try {
       if (editing) {
-        await followsActions.update(editing.id, { rule });
+        await followsActions.update(editing.id, { rule: saved });
         navigate("/following");
       } else if (existing) {
         await followsActions.remove(existing.id);
         setToast({ text: `Unfollowed ${existing.name}` });
       } else {
-        const f = await followsActions.add({ name, rule });
+        const f = await followsActions.add({ name, rule: saved });
         setToast({ text: `Following ${f.name}`, followId: f.id });
       }
     } catch (e) {
@@ -231,9 +241,11 @@ export default function FollowSearchPage() {
             <input
               ref={inputRef}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => { setText(e.target.value); setFocused(true); }}
               onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 150)}
+              // Late, so a click in the dropdown lands first; and only if focus didn't come
+              // straight back (removing a chip refocuses the box).
+              onBlur={() => setTimeout(() => { if (document.activeElement !== inputRef.current) setFocused(false); }, 150)}
               placeholder={full ? `${MAX_FOLLOW_TEAMS} teams is the most` : teams.length || league ? `Add team (${teams.length}/${MAX_FOLLOW_TEAMS})` : country ? `Teams and leagues in ${country.name}` : "Search a country, league or team"}
               disabled={full}
               className="min-w-[140px] flex-1 bg-transparent px-2 py-1.5 text-[15px] outline-none placeholder:text-[#8A96A0]"

@@ -16,6 +16,8 @@ export interface EntityFilter {
    * as the country's when one of its teams plays in them, e.g. the Champions League.
    */
   countryTeamIds: number[];
+  /** International competitions (country "World") where those teams have upcoming games. */
+  countryCupIds: number[];
   leagueIds: number[];
   teamIds: number[];
 }

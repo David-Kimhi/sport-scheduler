@@ -61,10 +61,12 @@ export function createFootballService(repos: Repositories) {
       }
 
       const countryNames = await countries.namesForCodes(q.country);
+      const countryTeamIds = await teams.idsInCountries(countryNames);
       const filter: EntityFilter = {
         word: q.word,
         countryNames,
-        countryTeamIds: await teams.idsInCountries(countryNames),
+        countryTeamIds,
+        countryCupIds: await games.worldLeaguesWith(countryTeamIds),
         leagueIds: q.league,
         teamIds: q.team,
       };

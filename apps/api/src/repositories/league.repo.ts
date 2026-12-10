@@ -60,7 +60,7 @@ export class LeagueRepo extends BaseRepo {
       { [F.name]: contains(f.word) },
       f.leagueIds.length ? { [F.id]: { $in: f.leagueIds } } : {},
       f.countryNames.length
-        ? { $or: [{ [F.country]: { $in: f.countryNames } }, { [F.country]: 'World', [F.teamIds]: { $in: f.countryTeamIds } }] }
+        ? { $or: [{ [F.country]: { $in: f.countryNames } }, { [F.id]: { $in: f.countryCupIds } }] }
         : {},
       f.teamIds.length ? { [F.teamIds]: { $in: f.teamIds } } : {},
       keyMatch(F.id, keys, Number),

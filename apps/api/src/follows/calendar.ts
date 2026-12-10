@@ -36,7 +36,14 @@ function passes(game: GameDto, rule: FollowRule, leagueTypes: Map<number, string
   return true;
 }
 
-export function createCalendar(repos: Pick<Repositories, 'games' | 'leagues'>) {
+export function createCalendar(repos: Pick<Repositories, 'games' | 'leagues' | 'teams' | 'countries'>) {
+  /** Team ids of a league follow's country filter; null when there is none (or it has teams). */
+  async function countryTeams(rule: FollowRule): Promise<number[] | null> {
+    const code = rule.filters.country;
+    if (!code || rule.teamIds.length > 0) return null;
+    return repos.teams.idsInCountries(await repos.countries.namesForCodes([code]));
+  }
+
   return {
     /**
      * The games of several follows, merged: a game two follows match appears once,
@@ -54,7 +61,7 @@ export function createCalendar(repos: Pick<Repositories, 'games' | 'leagues'>) {
       }
 
       const perFollow = await Promise.all(
-        follows.map((f) => repos.games.forRule(f.rule, from, to, MAX_GAMES_PER_FOLLOW)),
+        follows.map(async (f) => repos.games.forRule(f.rule, from, to, MAX_GAMES_PER_FOLLOW, await countryTeams(f.rule))),
       );
       const leagueIds = [...new Set(perFollow.flat().map((g) => g.league_id))];
       const needTypes = follows.some((f) => f.rule.filters.competition !== 'any');

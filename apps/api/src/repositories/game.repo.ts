@@ -64,11 +64,24 @@ export class GameRepo extends BaseRepo {
   }
 
   /**
+   * International competitions (country "World") in which any of these teams still
+   * has a game to play, e.g. the Champions League for England's clubs this season.
+   */
+  async worldLeaguesWith(teamIds: number[]): Promise<number[]> {
+    if (teamIds.length === 0) return [];
+    return this.col.distinct(F.leagueId, {
+      [F.country]: 'World',
+      [F.date]: { $gte: new Date() },
+      $or: [{ [F.homeId]: { $in: teamIds } }, { [F.awayId]: { $in: teamIds } }],
+    });
+  }
+
+  /**
    * Games a follow matches between two dates, soonest first. Teams, league and
    * home/away are in the query; competition type and time of day are checked by
    * the caller (they need league types and the viewer's time zone).
    */
-  async forRule(rule: FollowRule, from: Date, to: Date, limit: number): Promise<GameDto[]> {
+  async forRule(rule: FollowRule, from: Date, to: Date, limit: number, countryTeamIds: number[] | null = null): Promise<GameDto[]> {
     const ids = { $in: rule.teamIds };
     const venue = rule.filters.venue;
     const teams = rule.teamIds.length === 0 ? {}
@@ -76,7 +89,12 @@ export class GameRepo extends BaseRepo {
       : venue === 'away' ? { [F.awayId]: ids }
       : { $or: [{ [F.homeId]: ids }, { [F.awayId]: ids }] };
     const docs = await this.col
-      .find(and(teams, rule.leagueId === null ? {} : { [F.leagueId]: rule.leagueId }, this.dateRange(from, to)))
+      .find(and(
+        teams,
+        rule.leagueId === null ? {} : { [F.leagueId]: rule.leagueId },
+        countryTeamIds ? { $or: [{ [F.homeId]: { $in: countryTeamIds } }, { [F.awayId]: { $in: countryTeamIds } }] } : {},
+        this.dateRange(from, to),
+      ))
       .sort({ [F.date]: 1, [F.id]: 1 })
       .limit(limit)
       .toArray();
