@@ -15,7 +15,11 @@ const API = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../snapshots');
 
 // Fixed dates: "now"-relative defaults would make results drift day to day.
-const RANGE = 'from=2025-08-01&to=2025-09-30';
+// Past, finished games, so they don't change; but the scraper deletes games older
+// than FIXTURES_KEEP_DAYS (180), so this window empties around May 2027: move it
+// (and the `after` date below) to a newer finished month, and re-baseline with the
+// live image.
+const RANGE = 'from=2026-10-01&to=2026-11-30';
 
 const REQUESTS = {
   'health':                 '/health',
@@ -31,7 +35,7 @@ const REQUESTS = {
   'games-range-asc':        `/v1/football/games?${RANGE}&direction=asc&limit=50`,
   'games-by-name':          `/v1/football/games?${RANGE}&sort=name&direction=asc&limit=50`,
   'games-word':             `/v1/football/games?${RANGE}&word=arsenal&limit=50`,
-  'games-page-after':       `/v1/football/games?${RANGE}&direction=asc&limit=10&after=2025-08-16T14:00:00.000Z&afterId=1378975`,
+  'games-page-after':       `/v1/football/games?${RANGE}&direction=asc&limit=10&after=2026-10-18T13:00:00.000Z&afterId=0`,
   'search-no-games-flag':   '/v1/football/search?word=man&games=false',
   'search-short':           '/v1/football/search?word=ar',
   'search-word':            '/v1/football/search?word=real&limit=10',
