@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "../../shared/components/Logo";
 import { gamesFor } from "./api";
@@ -246,18 +246,33 @@ function ListGame({ g, follow, first }: { g: CalendarGame; follow?: Follow; firs
   );
 }
 
+/**
+ * The team a game's card is about: the followed team playing in it, or the home
+ * team when the follow is a whole league.
+ */
+function cardTeams(g: CalendarGame, follow?: Follow) {
+  const homeFirst = !follow?.rule.teamIds.length || follow.rule.teamIds.includes(g.home_id) || !follow.rule.teamIds.includes(g.away_id);
+  return homeFirst
+    ? { team: { id: g.home_id, name: g.home }, other: { id: g.away_id, name: g.away }, home: true }
+    : { team: { id: g.away_id, name: g.away }, other: { id: g.home_id, name: g.home }, home: false };
+}
+
+/** Week view: a game as a team card in the club colour. */
 function WeekGame({ g, follow }: { g: CalendarGame; follow?: Follow }) {
-  const color = useFollowColor(follow);
+  const { team, other, home } = cardTeams(g, follow);
+  const c = useClubColor(team.id);
   return (
-    <div className={`${card} px-2.5 pb-2.5 pt-2`} style={{ borderTop: `3px solid ${color}` }}>
-      <div className="text-[11px] font-bold">{gameTime(g.date)}</div>
-      <div className="mt-2 flex flex-col gap-1.5 text-[13px] font-semibold">
-        <Team id={g.home_id} name={g.home} size="h-5 w-5" />
-        <Team id={g.away_id} name={g.away} size="h-5 w-5" />
+    <div className="flex flex-col items-center gap-1.5 rounded-[18px] px-2.5 pb-3 pt-2.5 text-center" style={{ background: c.bg, color: c.fg }}>
+      <div className="flex w-full items-center justify-between text-[11px] font-bold opacity-90">
+        <span>{gameTime(g.date)}</span>
+        <Logo type="league" id={g.league_id} alt={g.league} className="h-4 w-4 rounded-full bg-white/90 object-contain p-[1px]" />
       </div>
-      <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#6B7A86]">
-        <Logo type="league" id={g.league_id} alt="" className="h-3.5 w-3.5 object-contain" />
-        <span className="truncate">{g.league}</span>
+      <Logo type="team" id={team.id} name={team.name} alt="" className="h-11 w-11 object-contain" />
+      <div className="w-full truncate text-[13px] font-bold leading-tight">{team.name}</div>
+      <div className="flex max-w-full items-center gap-1 text-[11px] opacity-85">
+        <span className="shrink-0">{home ? "vs" : "at"}</span>
+        <Logo type="team" id={other.id} name={other.name} alt="" className="h-4 w-4 shrink-0 object-contain" />
+        <span className="truncate">{other.name}</span>
       </div>
     </div>
   );
@@ -282,25 +297,31 @@ function MonthGrid({ days, month, firstFollow, onOpenDay }: {
           const inMonth = d.date.getMonth() === month.getMonth();
           const today = dayKey(d.date) === todayKey;
           const extra = d.games.length - MONTH_SHOWN;
+          const shown = d.games.slice(0, MONTH_SHOWN);
           return (
             <div key={dayKey(d.date)}
-              className={`flex min-h-[64px] min-w-0 flex-col gap-1 p-1 sm:min-h-[118px] sm:p-1.5 ${i % 7 ? "border-l border-[#EEF0F2]" : ""} ${i >= 7 ? "border-t border-[#EEF0F2]" : ""} ${inMonth ? "" : "bg-[#FAFBFC]"}`}>
-              <button onClick={() => onOpenDay(d.date)} aria-label={`Open the week of ${longDay.format(d.date)}`}
-                className={`self-start rounded-full px-1.5 text-[12px] font-bold sm:text-[13px] ${today ? "bg-[#14202B] text-white" : inMonth ? "" : "text-[#B4BEC6]"}`}>
-                {d.date.getDate()}
-              </button>
-              {/* Phones: a dot per game in its follow's colour; tap the day to see them. */}
-              {d.games.length > 0 && (
-                <button onClick={() => onOpenDay(d.date)} aria-label={`${d.games.length} games`} className="flex flex-wrap gap-1 px-1 sm:hidden">
-                  {d.games.map((g) => <MonthDot key={g.id} follow={firstFollow(g)} />)}
+              className={`relative flex h-[72px] min-w-0 flex-col sm:h-[124px] ${i % 7 ? "border-l border-[#EEF0F2]" : ""} ${i >= 7 ? "border-t border-[#EEF0F2]" : ""} ${inMonth ? "" : "opacity-40"}`}>
+              {shown.length === 0 ? (
+                <button onClick={() => onOpenDay(d.date)} aria-label={`Open the week of ${longDay.format(d.date)}`}
+                  className="flex flex-1 flex-col items-start p-1 sm:p-1.5">
+                  <DayNumber date={d.date} today={today} />
+                </button>
+              ) : (
+                <button onClick={() => onOpenDay(d.date)} aria-label={`${d.games.length} games on ${longDay.format(d.date)}`}
+                  className="flex flex-1 flex-col gap-px overflow-hidden text-left">
+                  {shown.map((g, k) => (
+                    <MonthGame key={g.id} g={g} follow={firstFollow(g)} compact={shown.length > 1} phoneHidden={k > 0}
+                      label={k === 0 ? <DayNumber date={d.date} today={today} /> : null} />
+                  ))}
                 </button>
               )}
-              <div className="hidden flex-col gap-1 sm:flex">
-                {d.games.slice(0, MONTH_SHOWN).map((g) => <MonthGame key={g.id} g={g} follow={firstFollow(g)} />)}
-                {extra > 0 && (
-                  <button onClick={() => onOpenDay(d.date)} className="self-start px-1 text-[11px] font-semibold text-[#6B7A86] hover:text-[#14202B]">+{extra} more</button>
-                )}
-              </div>
+              {/* Phones show one game per day; wider screens up to MONTH_SHOWN. */}
+              {d.games.length > 1 && (
+                <span className="absolute bottom-1 right-1 rounded-full bg-white/90 px-1.5 text-[10px] font-bold text-[#14202B] sm:hidden">+{d.games.length - 1}</span>
+              )}
+              {extra > 0 && (
+                <span className="absolute bottom-1 right-1 hidden rounded-full bg-white/90 px-1.5 text-[11px] font-bold text-[#14202B] sm:inline">+{extra}</span>
+              )}
             </div>
           );
         })}
@@ -309,20 +330,36 @@ function MonthGrid({ days, month, firstFollow, onOpenDay }: {
   );
 }
 
-function MonthDot({ follow }: { follow?: Follow }) {
-  return <span className="h-[7px] w-[7px] rounded-full" style={{ background: useFollowColor(follow) }} />;
+function DayNumber({ date, today }: { date: Date; today: boolean }) {
+  return (
+    <span className={`inline-block rounded-full px-1.5 text-[12px] font-bold sm:text-[13px] ${today ? "bg-[#14202B] text-white ring-2 ring-white" : ""}`}>
+      {date.getDate()}
+    </span>
+  );
 }
 
-/** One game in a month cell: colour, time (on wide screens) and both crests. */
-function MonthGame({ g, follow }: { g: CalendarGame; follow?: Follow }) {
-  const color = useFollowColor(follow);
+/**
+ * A game in a month cell: the day (or its share of it) in the club colour of
+ * the card's team, with its crest; the opponent and time on wider screens.
+ */
+function MonthGame({ g, follow, compact, label, phoneHidden }: {
+  g: CalendarGame; follow?: Follow; compact: boolean; label: ReactNode; phoneHidden: boolean;
+}) {
+  const { team, other, home } = cardTeams(g, follow);
+  const c = useClubColor(team.id);
   return (
     <div title={`${gameTime(g.date)} ${g.home} – ${g.away} (${g.league})`}
-      className="flex min-w-0 items-center gap-1 rounded-[8px] bg-[#F4F5F7] py-0.5 pl-1 pr-1 sm:pl-1.5">
-      <span className="h-3 w-[3px] shrink-0 rounded-full" style={{ background: color }} />
-      <span className="hidden shrink-0 text-[10.5px] font-semibold md:inline">{gameTime(g.date)}</span>
-      <Logo type="team" id={g.home_id} name={g.home} alt={g.home} className="h-4 w-4 shrink-0 object-contain" />
-      <Logo type="team" id={g.away_id} name={g.away} alt={g.away} className="h-4 w-4 shrink-0 object-contain" />
+      className={`relative min-h-0 flex-1 items-center justify-center gap-1.5 px-1 ${phoneHidden ? "hidden sm:flex" : "flex"} ${label && compact ? "sm:pl-8" : ""}`} style={{ background: c.bg, color: c.fg }}>
+      {label && <span className="absolute left-1 top-1 sm:left-1.5 sm:top-1.5">{label}</span>}
+      <Logo type="team" id={team.id} name={team.name} alt={team.name}
+        className={`shrink-0 object-contain ${compact ? "mt-3 h-7 w-7 sm:mt-0 sm:h-7 sm:w-7" : "mt-3 h-7 w-7 sm:mt-2 sm:h-12 sm:w-12"}`} />
+      <div className={`hidden min-w-0 flex-col text-[10.5px] font-semibold leading-tight lg:flex ${compact ? "" : "mt-2"}`}>
+        <span>{gameTime(g.date)}</span>
+        <span className="flex items-center gap-1 opacity-85">
+          {home ? "vs" : "at"}
+          <Logo type="team" id={other.id} name={other.name} alt={other.name} className="h-3.5 w-3.5 shrink-0 object-contain" />
+        </span>
+      </div>
     </div>
   );
 }

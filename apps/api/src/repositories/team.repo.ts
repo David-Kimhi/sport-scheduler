@@ -37,6 +37,12 @@ export class TeamRepo extends BaseRepo {
       .toArray();
   }
 
+  /** Every team id from these countries (any season). */
+  async idsInCountries(countryNames: string[]): Promise<number[]> {
+    if (countryNames.length === 0) return [];
+    return this.col.distinct(F.id, { [F.country]: { $in: countryNames } });
+  }
+
   async countriesOf(teamIds: number[]): Promise<string[]> {
     if (teamIds.length === 0) return [];
     return this.col.distinct(F.country, { [F.id]: { $in: teamIds } });

@@ -59,7 +59,7 @@ const timeZone = z.string().max(64).refine((tz) => {
 const range = {
   /** Defaults to now. */
   from: z.coerce.date().optional(),
-  /** Defaults to 60 days after `from`; at most 120 days after it. */
+  /** Defaults to a year after `from` (the rest of the season); at most that. */
   to: z.coerce.date().optional(),
   /** For weekendsOnly / fromHour. */
   tz: timeZone.default('UTC'),

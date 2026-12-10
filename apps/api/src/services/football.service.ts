@@ -60,9 +60,11 @@ export function createFootballService(repos: Repositories) {
         ]).catch(() => {}); // never fail a search because of a counter
       }
 
+      const countryNames = await countries.namesForCodes(q.country);
       const filter: EntityFilter = {
         word: q.word,
-        countryNames: await countries.namesForCodes(q.country),
+        countryNames,
+        countryTeamIds: await teams.idsInCountries(countryNames),
         leagueIds: q.league,
         teamIds: q.team,
       };

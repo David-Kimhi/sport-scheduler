@@ -292,7 +292,7 @@ export default function FollowSearchPage() {
         {valid && (
           <section className="mt-6">
             <div className="mb-2.5 flex items-baseline justify-between px-1">
-              <h2 className="text-[15px] font-bold">{games === null ? "Loading games…" : `${games.length} games in the next 60 days`}</h2>
+              <h2 className="text-[15px] font-bold">{games === null ? "Loading games…" : `${games.length} upcoming ${games.length === 1 ? "game" : "games"} this season`}</h2>
             </div>
             <div className={`${card} overflow-hidden`}>
               {games?.length === 0 && <div className="p-6 text-center text-[13px] text-[#6B7A86]">No games match this search.</div>}

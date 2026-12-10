@@ -47,7 +47,13 @@ export class GameRepo extends BaseRepo {
       .find(and(
         re ? { $or: [{ [F.home]: re }, { [F.away]: re }] } : {},
         this.dateRange(new Date()),
-        f.countryNames.length ? { [F.country]: { $in: f.countryNames } } : {},
+        f.countryNames.length
+          ? { $or: [
+              { [F.country]: { $in: f.countryNames } },
+              { [F.country]: 'World', [F.homeId]: { $in: f.countryTeamIds } },
+              { [F.country]: 'World', [F.awayId]: { $in: f.countryTeamIds } },
+            ] }
+          : {},
         f.leagueIds.length ? { [F.leagueId]: { $in: f.leagueIds } } : {},
         f.teamIds.length ? { $or: [{ [F.homeId]: { $in: f.teamIds } }, { [F.awayId]: { $in: f.teamIds } }] } : {},
       ))

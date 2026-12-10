@@ -11,6 +11,11 @@ export interface KeyFilter {
 export interface EntityFilter {
   word: string;
   countryNames: string[];
+  /**
+   * Teams from those countries. International competitions (country "World") count
+   * as the country's when one of its teams plays in them, e.g. the Champions League.
+   */
+  countryTeamIds: number[];
   leagueIds: number[];
   teamIds: number[];
 }

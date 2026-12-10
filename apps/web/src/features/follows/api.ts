@@ -31,7 +31,7 @@ export async function gamesFor(
 ): Promise<CalendarGame[]> {
   if (follows.length === 0) return [];
   const from = opts.from ?? new Date();
-  const to = opts.to ?? new Date(from.getTime() + (opts.days ?? 60) * 86_400_000);
+  const to = opts.to ?? new Date(from.getTime() + (opts.days ?? 366) * 86_400_000);
   const res = await fetch(`${FOOTBALL}/calendar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -4,10 +4,11 @@ import type { Repositories } from '../repositories/index.js';
 import { AppError } from '../utils/AppError.js';
 
 const DAY_MS = 86_400_000;
-const DEFAULT_DAYS = 60;
-const MAX_DAYS = 120;
-/** Per follow; a whole league over 120 days stays well under this. */
-const MAX_GAMES_PER_FOLLOW = 500;
+/** A year: in practice "the rest of the season", since only scheduled fixtures exist. */
+const DEFAULT_DAYS = 366;
+const MAX_DAYS = 366;
+/** Per follow; a whole 24-team league season (552 games) stays under this. */
+const MAX_GAMES_PER_FOLLOW = 1000;
 /** Friday to Sunday: covers both the Israeli (Fri–Sat) and European (Sat–Sun) weekend. */
 const WEEKEND_DAYS = new Set(['Fri', 'Sat', 'Sun']);
 
