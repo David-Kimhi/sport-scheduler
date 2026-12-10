@@ -68,6 +68,7 @@ export function createFootballService(repos: Repositories) {
         countryTeamIds,
         countryCupIds: await games.worldLeaguesWith(countryTeamIds),
         leagueIds: q.league,
+        leagueTeamIds: await leagues.currentTeamIds(q.league).then((ids) => (ids.length ? ids : null)),
         teamIds: q.team,
       };
 

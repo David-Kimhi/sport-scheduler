@@ -9,7 +9,11 @@ import { MAX_FOLLOWS, sameRule, type Follow, type FollowInput, type FollowRule }
  *   on the first load after sign-in, then removed from the browser.
  */
 
-type Mode = "loading" | "guest" | "user";
+/** "error": signed in or not is unknown (the API failed); nothing is shown or saved. */
+type Mode = "loading" | "guest" | "user" | "error";
+
+/** Follows are known (as a guest or from the account). */
+export const followsReady = (mode: Mode) => mode === "guest" || mode === "user";
 interface State { mode: Mode; follows: Follow[] }
 
 const LOCAL_KEY = "ss.follows.v1";
@@ -60,10 +64,17 @@ function report(rule: FollowRule) {
   }).catch(() => {});
 }
 
-async function load() {
+async function load(attempt = 0): Promise<void> {
   const res = await fetch(API, { credentials: "same-origin" }).catch(() => null);
-  if (!res || res.status === 401 || !res.ok) {
+  if (res?.status === 401) {
     set({ mode: "guest", follows: readLocal() });
+    return;
+  }
+  if (!res || !res.ok) {
+    // Don't fall back to guest: a signed-in user's follows would vanish and new ones
+    // would be saved in the browser. Retry a few times, then say so.
+    if (attempt < 3) { setTimeout(() => void load(attempt + 1), [2_000, 5_000, 15_000][attempt]); return; }
+    set({ mode: "error", follows: [] });
     return;
   }
   let follows: Follow[] = (await res.json()).data;
@@ -82,10 +93,18 @@ async function load() {
   set({ mode: "user", follows });
 }
 
+/** Try again after "error" (the Retry button). */
+export function reloadFollows() {
+  set({ mode: "loading", follows: [] });
+  void load();
+}
+
 function start() {
   if (started) return;
   started = true;
   void load();
+  // Signed out (useUser): the account's follows must go, the browser's come back.
+  window.addEventListener("ss:signed-out", () => set({ mode: "guest", follows: readLocal() }));
   // Another tab changed the guest follows.
   window.addEventListener("storage", (e) => {
     if (e.key === LOCAL_KEY && state.mode === "guest") set({ follows: readLocal() });
@@ -104,6 +123,7 @@ export function findFollow(rule: FollowRule): Follow | undefined {
 export const followsActions = {
   /** Following the same search twice returns the existing follow. */
   async add(input: FollowInput): Promise<Follow> {
+    if (!followsReady(state.mode)) throw new Error("Can't reach the server right now. Try again in a moment.");
     const existing = findFollow(input.rule);
     if (existing) return existing;
     if (state.mode === "user") {
@@ -128,6 +148,7 @@ export const followsActions = {
   },
 
   async update(id: string, patch: Partial<Pick<Follow, "name" | "rule" | "paused">>): Promise<void> {
+    if (!followsReady(state.mode)) throw new Error("Can't reach the server right now. Try again in a moment.");
     if (state.mode === "user") {
       const f = await call<Follow>(`${API}/${id}`, { method: "PUT", body: JSON.stringify(patch) });
       set({ follows: state.follows.map((x) => (x.id === id ? f : x)) });
@@ -139,6 +160,7 @@ export const followsActions = {
   },
 
   async remove(id: string): Promise<void> {
+    if (!followsReady(state.mode)) throw new Error("Can't reach the server right now. Try again in a moment.");
     if (state.mode === "user") await call<void>(`${API}/${id}`, { method: "DELETE" });
     const follows = state.follows.filter((x) => x.id !== id);
     if (state.mode === "guest") writeLocal(follows);

@@ -19,6 +19,8 @@ export interface EntityFilter {
   /** International competitions (country "World") where those teams have upcoming games. */
   countryCupIds: number[];
   leagueIds: number[];
+  /** The current-season teams of those leagues; null = filter on any season (not known). */
+  leagueTeamIds: number[] | null;
   teamIds: number[];
 }
 

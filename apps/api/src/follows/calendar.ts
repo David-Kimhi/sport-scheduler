@@ -12,10 +12,20 @@ const MAX_GAMES_PER_FOLLOW = 1000;
 /** Friday to Sunday: covers both the Israeli (Fri–Sat) and European (Sat–Sun) weekend. */
 const WEEKEND_DAYS = new Set(['Fri', 'Sat', 'Sun']);
 
+/** Building a formatter is costly; a calendar can check hundreds of games. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatterFor(tz: string): Intl.DateTimeFormat {
+  let f = formatters.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
+    if (formatters.size < 500) formatters.set(tz, f); // time zones are a small, fixed set
+  }
+  return f;
+}
+
 /** Day of week and hour of a kick-off, in the viewer's time zone. */
 function localTime(date: string, tz: string): { day: string; hour: number } {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
-    .formatToParts(new Date(date));
+  const parts = formatterFor(tz).formatToParts(new Date(date));
   return {
     day: parts.find((p) => p.type === 'weekday')!.value,
     hour: Number(parts.find((p) => p.type === 'hour')!.value),

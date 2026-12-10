@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "../../shared/components/Logo";
 import { gamesFor, search, viewerTimeZone, type LeagueHit, type TeamHit } from "./api";
 import { useClubColor } from "./clubColor";
-import { followsActions, useFollows } from "./followsStore";
+import { followsActions, followsReady, useFollows } from "./followsStore";
 import { detectCountry, savedCountry, type Country } from "./location";
 import { DEFAULT_FILTERS, sameRule, type CalendarGame, type FollowRule } from "./types";
 import { GameRow, TopBar, card, page } from "./ui";
@@ -35,7 +35,7 @@ export default function HomePage() {
   const [games, setGames] = useState<CalendarGame[] | null>(null);
   const key = JSON.stringify(active.map((f) => [f.id, f.rule]));
   useEffect(() => {
-    if (mode === "loading") return;
+    if (!followsReady(mode)) return;
     const ctl = new AbortController();
     gamesFor(active.map((f) => ({ id: f.id, rule: f.rule })), { days: UPCOMING_DAYS }, ctl.signal)
       .then(setGames)
@@ -101,7 +101,7 @@ export default function HomePage() {
             {active.length > 0 && <Link to="/calendar" className="shrink-0 text-[13px] font-semibold no-underline"><span className="hidden sm:inline">Next {UPCOMING_DAYS} days · Open calendar</span><span className="sm:hidden">Calendar</span> →</Link>}
           </div>
           <div className={`${card} overflow-hidden`}>
-            {mode === "loading" || (active.length > 0 && games === null) ? (
+            {!followsReady(mode) || (active.length > 0 && games === null) ? (
               <div className="p-6 text-center text-[13px] text-[#6B7A86]">Loading…</div>
             ) : active.length === 0 ? (
               <div className="px-5 py-6 text-center">

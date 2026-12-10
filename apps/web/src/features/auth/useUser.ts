@@ -21,6 +21,7 @@ export function useUser() {
   const signOut = useCallback(async () => {
     await fetch(`${AUTH_BASE}/auth/logout`, { method: "POST", credentials: "same-origin" }).catch(() => {});
     setUser(null);
+    window.dispatchEvent(new Event("ss:signed-out")); // the follows store switches back to the browser's follows
   }, []);
 
   return { user, signOut };

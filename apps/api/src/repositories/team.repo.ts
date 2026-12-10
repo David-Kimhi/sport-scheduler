@@ -56,7 +56,9 @@ export class TeamRepo extends BaseRepo {
     const match = and(
       { [F.name]: contains(f.word) },
       f.teamIds.length ? { [F.id]: { $in: f.teamIds } } : {},
-      f.leagueIds.length ? { [F.league]: { $in: f.leagueIds } } : {},
+      f.leagueIds.length
+        ? (f.leagueTeamIds ? { [F.id]: { $in: f.leagueTeamIds } } : { [F.league]: { $in: f.leagueIds } })
+        : {},
       f.countryNames.length ? { [F.country]: { $in: f.countryNames } } : {},
       keyMatch(F.id, keys, Number),
     );

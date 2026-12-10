@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Logo } from "../../shared/components/Logo";
 import { useClubColor } from "./clubColor";
+import { reloadFollows, useFollows } from "./followsStore";
 import { gameDay, gameTime } from "./format";
 import type { CalendarGame } from "./types";
 
@@ -11,6 +12,7 @@ export const page = "min-h-screen bg-[#F4F5F7] text-[#14202B] font-[Inter,system
 export const card = "rounded-[18px] border border-[#E6E9EC] bg-white";
 
 export function TopBar() {
+  const { mode } = useFollows();
   const oval = ({ isActive }: { isActive: boolean }) =>
     `rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${
       isActive ? "border-[#14202B] bg-[#14202B] text-white" : "border-[#DDE2E6] hover:border-[#14202B]"
@@ -24,6 +26,12 @@ export function TopBar() {
         <NavLink to="/search" className={oval}>Search</NavLink>
         <NavLink to="/following" className={oval}>Following</NavLink>
       </nav>
+      {mode === "error" && (
+        <div role="alert" className="flex w-full items-center gap-3 rounded-[12px] bg-[#FDECEA] px-4 py-2.5 text-[13px] text-[#8A1F11]">
+          <span className="flex-1">Couldn't load your follows. The server may be busy.</span>
+          <button onClick={reloadFollows} className="rounded-full bg-white px-3 py-1 text-[12px] font-bold">Retry</button>
+        </div>
+      )}
     </header>
   );
 }

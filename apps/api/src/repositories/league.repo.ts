@@ -49,6 +49,19 @@ export class LeagueRepo extends BaseRepo {
     return new Map(rows.map((r) => [r._id, r.type]));
   }
 
+  /** Teams in the current season of these leagues (empty when it isn't known yet). */
+  async currentTeamIds(leagueIds: number[]): Promise<number[]> {
+    if (leagueIds.length === 0) return [];
+    const rows = await this.col.aggregate<{ _id: number }>([
+      { $match: { [F.id]: { $in: leagueIds } } },
+      { $unwind: '$seasons' },
+      { $match: { 'seasons.current': true } },
+      { $unwind: '$seasons.teams' },
+      { $group: { _id: '$seasons.teams.id' } },
+    ]).toArray();
+    return rows.map((r) => r._id);
+  }
+
   async countriesOf(leagueIds: number[]): Promise<string[]> {
     if (leagueIds.length === 0) return [];
     return this.col.distinct(F.country, { [F.id]: { $in: leagueIds } });
@@ -62,7 +75,8 @@ export class LeagueRepo extends BaseRepo {
       f.countryNames.length
         ? { $or: [{ [F.country]: { $in: f.countryNames } }, { [F.id]: { $in: f.countryCupIds } }] }
         : {},
-      f.teamIds.length ? { [F.teamIds]: { $in: f.teamIds } } : {},
+      // Only the current season: a team's old leagues (relegation, past cup runs) don't count.
+      f.teamIds.length ? { seasons: { $elemMatch: { current: true, 'teams.id': { $in: f.teamIds } } } } : {},
       keyMatch(F.id, keys, Number),
     );
     const docs = await this.col.aggregate([{ $match: match }, ...rankedByName(F.name, f.word, F.id, limit)]).toArray();

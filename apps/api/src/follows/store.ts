@@ -27,11 +27,19 @@ const toDto = (f: Follow): FollowDto => ({
   createdAt: f.createdAt.toISOString(),
 });
 
+/**
+ * Filters in a fixed key order with every field present: follows saved before a
+ * filter existed (e.g. `country`) lack its key and must still match.
+ */
+const normFilters = (f: Partial<FollowRule['filters']>) => JSON.stringify([
+  f.venue ?? 'any', f.competition ?? 'any', f.weekendsOnly ?? false, f.fromHour ?? null, f.country ?? null,
+]);
+
 /** Two follows with the same teams, league and filters are the same follow. */
 const sameRule = (a: FollowRule, b: FollowRule) =>
   a.leagueId === b.leagueId
   && a.teamIds.join() === b.teamIds.join()
-  && JSON.stringify(a.filters) === JSON.stringify(b.filters);
+  && normFilters(a.filters) === normFilters(b.filters);
 
 const fromDoc = (f: Follow): FollowRule => ({ teamIds: f.teamIds, leagueId: f.leagueId, filters: f.filters });
 

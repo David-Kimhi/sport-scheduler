@@ -6,7 +6,7 @@ import { gamesFor } from "./api";
 import { useClubColor } from "./clubColor";
 import { RenameDialog } from "./FollowSearchPage";
 import { gameDay, gameTime } from "./format";
-import { followsActions, useFollows } from "./followsStore";
+import { followsActions, followsReady, useFollows } from "./followsStore";
 import { describeFilters, ruleToParams, type CalendarGame, type Follow } from "./types";
 import { TopBar, card, page } from "./ui";
 
@@ -22,7 +22,8 @@ export default function FollowingPage() {
   const key = useMemo(() => JSON.stringify(follows.map((f) => [f.id, f.rule])), [follows]);
   useEffect(() => {
     const ctl = new AbortController();
-    gamesFor(follows.map((f) => ({ id: f.id, rule: f.rule })), {}, ctl.signal)
+    // Only the next game is shown: 60 days is plenty and keeps the answer small.
+    gamesFor(follows.map((f) => ({ id: f.id, rule: f.rule })), { days: 60 }, ctl.signal)
       .then((games) => {
         const m = new Map<string, CalendarGame>();
         for (const g of games) for (const id of g.followIds) if (!m.has(id)) m.set(id, g);
@@ -43,9 +44,9 @@ export default function FollowingPage() {
 
         {error && <div className="mt-3 rounded-[12px] bg-[#FDECEA] px-4 py-2.5 text-[13px] text-[#8A1F11]">{error}</div>}
 
-        {mode === "loading" && <p className="mt-6 text-[14px] text-[#6B7A86]">Loading…</p>}
+        {!followsReady(mode) && <p className="mt-6 text-[14px] text-[#6B7A86]">Loading…</p>}
 
-        {mode !== "loading" && follows.length === 0 && (
+        {followsReady(mode) && follows.length === 0 && (
           <div className={`${card} mt-5 p-8 text-center`}>
             <div className="text-[16px] font-bold">You're not following anything yet</div>
             <p className="mt-1 text-[13px] text-[#6B7A86]">Search for a team or league and press Follow. No account needed.</p>

@@ -4,7 +4,7 @@ import { Logo } from "../../shared/components/Logo";
 import { gamesFor } from "./api";
 import { useClubColor } from "./clubColor";
 import { gameTime } from "./format";
-import { useFollows } from "./followsStore";
+import { followsReady, useFollows } from "./followsStore";
 import type { CalendarGame, Follow } from "./types";
 import { TopBar, card, page } from "./ui";
 
@@ -65,7 +65,7 @@ export default function CalendarPage() {
   const [error, setError] = useState<string | null>(null);
   const key = JSON.stringify(active.map((f) => [f.id, f.rule]));
   useEffect(() => {
-    if (mode === "loading") return;
+    if (!followsReady(mode)) return;
     const ctl = new AbortController();
     setGames(null);
     setError(null);
@@ -101,7 +101,7 @@ export default function CalendarPage() {
     return [...m.values()];
   }, [shown, view, range]);
 
-  const noFollows = mode !== "loading" && active.length === 0;
+  const noFollows = followsReady(mode) && active.length === 0;
 
   return (
     <div className={page}>
